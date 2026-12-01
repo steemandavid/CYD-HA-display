@@ -14,32 +14,36 @@ with stop-buttons), and **devices** (appliances + airco modes).
 
 ## Features
 
-- **Live power readout** — displays `sensor.your_power` in watts, large and centered on a dark **Home Assistant-style** card.
-  - **Colour follows the capacity bracket:** red when the EMS projected end-of-quarter reaches the EMS plafond (extra capacity cost this month); otherwise green below 2500 W, blue at/above. **Orange** = projection or plafond unavailable.
-- **AI usage row** — four cells between the power card and the buttons, colour-coded by provider:
-  - **Claude** (clay `#D97757`): `cc 5h` % and `cc reset` countdown.
-  - **z.ai** (blue `#1F63EC`): `z.ai 5h` % and `z.ai reset` countdown.
-  - `%` cells read the usage sensors directly; reset cells read HA **template sensors** that compute minutes-to-reset (ESPHome can't read timestamp entities as numbers).
-- **Three toggle buttons** laid out side by side (tall, easy-to-hit rectangles):
-  | Button | Action |
-  |--------|--------|
-  | Garage OPENEN | toggles `switch.your_garage_open` |
-  | Garage SLUITEN | toggles `switch.your_garage_close` |
-  | Deurslot WACHT KAMER | toggles `switch.your_door_lock` |
+- **Look (2026-12 restyle, Tessera-inspired):** calm, flat dark cards and tiles; colour lives in
+  the foreground — values, icons (Material Design Icons), ring gauges, dial needles. Page dots on
+  the Pagina button show which of the 4 pages is active.
+- **Live power readout** — displays `sensor.your_power` in watts, large on a dark card, with a
+  thin bar underneath showing the EMS quarter projection as % of the plafond.
+  - **Colour follows the capacity bracket** (value + bar): red when the EMS projected end-of-quarter reaches the EMS plafond (extra capacity cost this month); otherwise green below 2500 W, blue at/above. **Orange** = projection or plafond unavailable.
+- **AI usage gauges** — a Claude card (coral) and a z.ai card (blue), each with two ring gauges
+  (5-hour and weekly usage %) and the reset countdown under each ring.
+  - `%` rings read the usage sensors directly; reset countdowns read HA **template sensors** that compute minutes-to-reset (ESPHome can't read timestamp entities as numbers).
+- **Three toggle tiles** side by side (icon + caption):
+  | Tile | Action |
+  |------|--------|
+  | ↑ Garage | toggles `switch.your_garage_open` |
+  | ↓ Garage | toggles `switch.your_garage_close` |
+  | 🔒 Wachtkamer | toggles `switch.your_door_lock` |
 - **Over-ceiling alarm** — short repeating beep while the EMS **projected end-of-quarter
   peak** ("geprojecteerd einde kwartier", `ems_projection_entity`) stays **above the EMS
   ceiling** (plafond, `ems_ceiling_entity` — follows the monthly bracket, e.g. 6.8 kW) for
   5 s, via the onboard speaker. Silent when either EMS value is unavailable. (Before 2026-10-25 it beeped on live power > 3000 W.)
 - **Alarm mute** — tap the main-page **power card** to mute the over-ceiling beep for **8 h**;
-  tap again to unmute early. While muted the card turns dark red and shows a 🔇 icon
+  tap again to unmute early. While muted the card turns dark red and shows a red 🔇 icon
   top-right. Only the alarm is muted (doorbell chime + tap ticks still sound); a reboot
   clears the mute.
 - **Stille Uren (quiet hours)** — while HA's quiet-hours boolean (`quiet_hours_entity`,
   switched by HA's Stille Uren mute/unmute automations) is on, the CYD makes no sound at all:
   no alarm, no doorbell chime, no tap ticks.
 - **Temperature page (multi-page UI)** — tap the top-right **Pagina** button to cycle to the
-  **temperature** page: two temperatures side by side, **Buiten** (outside) and **Binnen**
-  (inside), each a large readout on a dark card. The button lives on the `top_layer`, so it
+  **temperature** page: **Buiten** (outside, -10..40°) and **Binnen** (inside, 10..30°) side
+  by side, each a **dial gauge** with coloured temperature bands, a needle, and the value
+  coloured to match its band. The button lives on the `top_layer`, so it
   shows on every page and cycles through all of them.
 - **Energy monitor page** — grid **NET** power + running average (both in W, side by side),
   two solar power readings (SolarLog + Solarman, W), home-battery charge/discharge, and two
@@ -47,9 +51,9 @@ with stop-buttons), and **devices** (appliances + airco modes).
   on the charger and plays a short beep. NET, the average, and the Solarman solar reading are
   kW-native × 1000 → W; the rest are already W. A small **light toggle** button (`VS4-V1`) fills
   the top-right gap under the Pagina button — tap toggles `switch.verlichting_vs4_v1`.
-- **Devices page** — washing-machine & dryer live power, plus the current mode of three
-  air conditioners (`KOEL` / `WARM` / `UIT` …), coloured by mode. **Each AC mode readout is
-  tappable** — tap cycles `cool → heat → off → cool` (calls `climate.set_hvac_mode`); the readout
+- **Devices page** — washing-machine & dryer live power (lit up in colour while running), plus
+  the current mode of three air conditioners (`KOEL` / `WARM` / `UIT` …) as **mode pills** with a
+  mode-coloured ring and text. **Each AC mode pill is tappable** — tap cycles `cool → heat → off → cool` (calls `climate.set_hvac_mode`); the readout
   updates once the AC confirms.
 
 ## Hardware
@@ -205,7 +209,12 @@ These were hard-won during bring-up — see `CLAUDE.md` for the full story.
 - **AI-row reset cells need template sensors:** ESPHome imports timestamp entities (the
   Claude/z.ai reset times) as ISO strings, not numbers, so the reset countdowns are computed by
   HA template sensors (minutes-to-reset) and read in as plain numbers. The brand colours
-  (`#D97757` Claude clay, `#1F63EC` z.ai blue) are written BGR like every other `col_*` (above).
+  (`#FF7A45` Claude coral, `#448AFF` z.ai blue) are written BGR like every other `col_*` (above).
+- **Icons:** LVGL's built-in symbols have no padlock etc., so the tiles/cards use the Material
+  Design Icons webfont (`font: type: web`), compiling only the listed glyphs. Look up codepoints
+  in MDI's `scss/_variables.scss`.
+- **YAML + C++ ternaries:** a lambda containing `? :` must be quoted
+  (`!lambda "return a ? b : c;"`), otherwise YAML fails with "mapping values are not allowed here".
 - **Multi-page navigation:** the display has four pages (`main_page`, `energy_page`,
   `devices_page`, `temp_page` — temperatures last) cycled by a "Pagina" button on the `top_layer` (LVGL's
   always-on-top page) via `lvgl.page.next`. Putting the button on `top_layer` is the clean way

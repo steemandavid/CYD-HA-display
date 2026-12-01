@@ -1527,3 +1527,78 @@ reaches the EMS plafond. The beep alarm stays tied to projection > plafond only.
 - `sensor.ems_kwartier_budget` updates every ~1-2 s, so the colour script runs often; cheap,
   no warnings in the log.
 - Visual verification pending user (orange only appears if an EMS sensor drops out).
+
+---
+
+# 2026-12-01 (session 22): UI restyle, all pages (Tessera-inspired)
+
+## Summary
+
+User asked whether `tessera-maxgramser.on-forge.com` could make the interface nicer. Tessera
+turned out to be a complete replacement firmware (AGPL, ESPHome-based, drag-and-drop tile
+editor), not a theme, so we kept our firmware and borrowed its look. Mocked up the main page
+on a Design canvas (current vs new vs alarm/muted), then implemented it and, over three more
+feedback rounds, restyled all four pages.
+
+## 1. Backup / rollback point (before any change)
+
+| What | Where |
+|---|---|
+| Git tag (pushed) | `pre-restyle-2026-12-01` (= commit `b074896` state of the yaml) |
+| Local copy (git-ignored via new `/backups/` rule) | `backups/2026-12-01-pre-restyle/`: `cyd-ha-control.yaml`, `secrets.yaml`, `firmware.ota.bin`, `firmware.factory.bin` (built 2026-11-18 21:41) |
+
+Rollback:
+```bash
+esphome upload cyd-ha-control.yaml --device <CYD_IP> --file backups/2026-12-01-pre-restyle/firmware.ota.bin
+# or
+git checkout pre-restyle-2026-12-01 -- cyd-ha-control.yaml && esphome compile ... && esphome upload ...
+```
+
+## 2. Design iterations
+
+| Round | Commit | Change | User feedback |
+|---|---|---|---|
+| Mockup | (Design canvas artifact) | main page: current / new / alarm-muted, 2x scale | "Looks great, implement" |
+| 1 | `0c4252d` | main page: dark cards, ring gauges for AI usage, projection bar under power value, icon tiles, page dots on Pagina | colours bland, gauges small, do other pages |
+| 2 | `964f638` | vivid palette, AI rings 52 -> 68 px, tiles icon + caption only (42 high), energy/devices/temp pages restyled, AC mode pills | colours still dull, temps should be a gauge |
+| 3 | `63f250d` | saturated gradient fills on cards/tiles, power card filled with status colour, temps as LVGL meter dials | backgrounds too aggressive |
+| 4 | `0677f5f` | **calm flat neutral backgrounds, vivid foreground** (values, icons, rings, pill rings, bolder dial bands + needles) | (final) |
+
+**Design rule now documented in CLAUDE.md:** calm backgrounds, vivid elements; don't
+reintroduce coloured fills without asking.
+
+## 3. Final implementation details
+
+- **Palette:** `col_card` (all cards), `col_tile` (all buttons, set in the theme), `col_track`;
+  accents `col_ok/info/alert/warn/heat/warm/yellow/cold/ice/cyan/purple/claude/zai`. Old
+  `col_low/mid/high/error/btn_bot` removed. All still BGR-swapped.
+- **Main page:** power value + `power_bar` (EMS projection % of plafond, clamped) both in the
+  status colour via the `power_color` global set in `update_power_color`. AI: Claude / z.ai
+  cards 152x118 with two 68-px `arc` rings each (`*_5h_arc`, `*_week_arc`), brand-coloured
+  fill/title/%. Tiles at y 194, 42 high: blue up/down arrows "Garage", purple padlock "Wachtkamer".
+- **Page button (top_layer):** chevron + 4 dots `page_dot_0..3`, updated by each page's
+  `on_load` -> `set_page_dots(page)` script.
+- **Energie:** NET green while exporting, solar amber, battery green/blue, VS4-V1 bulb tile,
+  EV stop tiles with red car icon + STOP.
+- **Apparaten:** Was/Droog cards narrowed to 113 px (no longer under the Pagina button), value
+  cyan/purple while > 5 W. AC rows are **pills** (`ac_*_btn` 106x34, label inside); climate
+  text_sensors colour text + 2-px border (cool blue, heat orange, else grey). Tap logic unchanged
+  (on_short_click blocks carried over verbatim).
+- **Temperatures:** LVGL `meter` dials (144 px, 240 deg, rotation 150) with 9-px band arcs, 5-px
+  white needle (`temp_*_needle`, `lvgl.indicator.update`, clamped), value `montserrat_32` in the
+  gap coloured like its band. Buiten -10..40, Binnen 10..30.
+- **Icons:** MDI webfont via `font: file: type: web` (`mdi_20`, `mdi_32`), only listed glyphs.
+- Flash 72.6 % -> 75.0 %. Every round compiled, OTA-flashed, clean boot (no `[E]` lines).
+- README + CLAUDE.md updated (new "UI restyle" section supersedes older layout/colour notes).
+
+## Notes
+
+- **YAML gotcha:** a lambda with `? :` must be quoted (`!lambda "return a ? b : c;"`), else
+  "mapping values are not allowed here".
+- MDI codepoints looked up in the MDI repo's `scss/_variables.scss` (e.g. lock-outline F0341,
+  home-battery F1901, car-electric F0B6C, home-thermometer F0F54).
+- ESPHome 2026.5 emulates `meter` on LVGL 9 `lv_scale` (arc indicators = scale sections);
+  `lvgl.indicator.update` only changes value/opa, not colour.
+- Saturated full-area fills looked aggressive and dark tints looked grey on this TN panel;
+  neutral background + vivid foreground was the accepted balance.
+- **Visual verification of round 4 pending user** (dial label spacing, icons, AC pill borders).
