@@ -16,26 +16,36 @@ substitutions:
   #     (`color_order:` has no effect on the LVGL path; swap the 1st/3rd byte to
   #     read the true intended colour.)
   col_bg: "0x181410"        # -> true 0x101418  dark screen background
-  col_card: "0x28201A"      # -> true 0x1A2028  panel behind power readout
-  col_label: "0xC5BEB0"     # -> true 0xB0BEC5  "Verbruik" subheader (blue-grey)
-  col_low: "0x14FF39"       # -> true 0x39FF14  green  (power < 2500 W, within bracket)
-  col_mid: "0xF4A903"       # -> true 0x03A9F4  HA blue (>= 2500 W within bracket + buttons)
-  col_high: "0x4417FF"      # -> true 0xFF1744  red    (EMS projection >= plafond)
-  col_error: "0x0091FF"     # -> true 0xFF9100  orange (EMS projection/plafond unavailable)
-  col_btn_bot: "0xD18802"   # -> true 0x0288D1  button gradient bottom
-  col_claude: "0x5777D9"   # -> true 0xD97757  Claude clay (AI usage cells)
-  col_zai: "0xEF8D5B"      # -> true 0x5B8DEF  z.ai blue, lightened for the dark AI card (was 0x1F63EC)
-  col_solar: "0x00B5F5"    # -> true 0xF5B800  amber (energy page solar values)
-  col_muted: "0x1E1C3A"    # -> true 0x3A1C1E  dark red power card while alarm is muted
-  # --- Main-page restyle (2026-12-01, Tessera-inspired): softer status colours,
-  #     dark tiles, ring/bar tracks. Other pages keep the col_low/mid/high set.
-  col_ok: "0x80DE4A"       # -> true 0x4ADE80  soft green (power < 2500 W)
-  col_info: "0xF8BD38"     # -> true 0x38BDF8  soft blue (power >= 2500 W, tile icons)
-  col_alert: "0x7171F8"    # -> true 0xF87171  soft red (projection >= plafond, mute icon)
-  col_warn: "0x3C92FB"     # -> true 0xFB923C  soft orange (EMS data unavailable)
-  col_tile: "0x352B23"     # -> true 0x232B35  action tile background
-  col_track: "0x40352C"    # -> true 0x2C3540  empty ring / bar track
-  col_dot_off: "0x50453A"  # -> true 0x3A4550  inactive page dot
+  col_card: "0x28201A"      # -> true 0x1A2028  neutral card panel
+  col_label: "0xC5BEB0"     # -> true 0xB0BEC5  captions (blue-grey)
+  # --- Vivid palette (restyle 2026-12-01, round 2) ---
+  col_ok: "0x76E600"        # -> true 0x00E676  green  (power < 2500 W, battery charge)
+  col_info: "0xFFB000"      # -> true 0x00B0FF  blue   (power >= 2500 W, cool, garage icons)
+  col_alert: "0x573DFF"     # -> true 0xFF3D57  red    (projection >= plafond, mute, EV stop)
+  col_warn: "0x0091FF"      # -> true 0xFF9100  orange (EMS data unavailable)
+  col_heat: "0x406EFF"      # -> true 0xFF6E40  orange-red (AC heat, inside temp icon)
+  col_yellow: "0x4FD5FF"    # -> true 0xFFD54F  yellow (grid flash icon, light bulb)
+  col_solar: "0x00B3FF"     # -> true 0xFFB300  amber  (solar values, outside icon)
+  col_cyan: "0xFFE018"      # -> true 0x18E0FF  cyan   (washing machine)
+  col_purple: "0xFF88B3"    # -> true 0xB388FF  purple (door lock, dryer)
+  col_ice: "0xFFD880"       # -> true 0x80D8FF  icy blue (temperature <= 0)
+  col_claude: "0x457AFF"    # -> true 0xFF7A45  Claude coral (vivid clay)
+  col_zai: "0xFF7B3D"       # -> true 0x3D7BFF  z.ai blue
+  # --- Tinted backgrounds / tracks ---
+  col_claude_bg: "0x171C2B"    # -> true 0x2B1C17  Claude card
+  col_claude_track: "0x1F2B4D" # -> true 0x4D2B1F  Claude ring track
+  col_zai_bg: "0x3A2015"       # -> true 0x15203A  z.ai card
+  col_zai_track: "0x703A23"    # -> true 0x233A70  z.ai ring track
+  col_solar_bg: "0x10242E"     # -> true 0x2E2410  solar card
+  col_tile: "0x352B23"         # -> true 0x232B35  default button tile (theme)
+  col_tile_blue: "0x402A0E"    # -> true 0x0E2A40  garage tiles
+  col_tile_purple: "0x451A2A"  # -> true 0x2A1A45  door-lock tile
+  col_tile_yellow: "0x122A2E"  # -> true 0x2E2A12  light tile
+  col_cool_bg: "0x4A2E0B"      # -> true 0x0B2E4A  AC pill, cool
+  col_heat_bg: "0x101A4A"      # -> true 0x4A1A10  AC pill, heat
+  col_track: "0x40352C"        # -> true 0x2C3540  empty bar track
+  col_dot_off: "0x50453A"      # -> true 0x3A4550  inactive page dot
+  col_muted: "0x1E1C3A"        # -> true 0x3A1C1E  power card while alarm is muted
 
 esphome:
   name: ${name}
@@ -105,9 +115,9 @@ globals:
     restore_value: false
     initial_value: "${col_warn}"
 
-# ---- MDI icons for the main-page action tiles ------------------------------
+# ---- MDI icons (tiles + card headers on all pages) ------------------------------
 # LVGL's built-in symbols have no padlock, so the 3 tile icons come from the
-# Material Design Icons webfont (downloaded at compile time, 3 glyphs only).
+# Material Design Icons webfont (downloaded at compile time, only the listed glyphs).
 font:
   - file:
       type: web
@@ -119,6 +129,23 @@ font:
       - "\U000F005D"   # mdi:arrow-up   (garage open)
       - "\U000F0045"   # mdi:arrow-down (garage close)
       - "\U000F0341"   # mdi:lock-outline (door lock)
+      - "\U000F0241"   # mdi:flash (grid)
+      - "\U000F05A8"   # mdi:white-balance-sunny (solar)
+      - "\U000F1901"   # mdi:home-battery
+      - "\U000F0B6C"   # mdi:car-electric (EV stop)
+      - "\U000F072A"   # mdi:washing-machine
+      - "\U000F0917"   # mdi:tumble-dryer
+      - "\U000F001B"   # mdi:air-conditioner
+  - file:
+      type: web
+      url: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/master/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_32
+    size: 32
+    bpp: 4
+    glyphs:
+      - "\U000F0335"   # mdi:lightbulb (VS4-V1 tile)
+      - "\U000F0595"   # mdi:weather-partly-cloudy (Buiten)
+      - "\U000F0F54"   # mdi:home-thermometer (Binnen)
 
 # ---- Speaker / beep --------------------------------------------------------
 rtttl:
@@ -203,6 +230,8 @@ sensor:
             char buf[16];
             snprintf(buf, sizeof(buf), "%.0f W", x * 1000.0f);
             return std::string(buf);
+          # Green while exporting (negative = feeding the grid), white when importing.
+          text_color: !lambda "return lv_color_hex(x < 0 ? ${col_ok} : 0xFFFFFF);"
 
   # --- EMS quarter-hour projection + ceiling (drive alarm + power colour) ---
   # Projection = "geprojecteerd einde kwartier" on the EMS dashboard (kW);
@@ -356,6 +385,13 @@ sensor:
             char buf[10];
             snprintf(buf, sizeof(buf), "%.1f°", x);
             return std::string(buf);
+          text_color: !lambda |-
+            if (isnan(x)) return lv_color_hex(0xFFFFFF);
+            if (x <= 0) return lv_color_hex(${col_ice});
+            if (x < 12) return lv_color_hex(${col_info});
+            if (x < 20) return lv_color_hex(${col_ok});
+            if (x < 26) return lv_color_hex(${col_solar});
+            return lv_color_hex(${col_alert});
 
   - platform: homeassistant
     id: temp_inside
@@ -368,6 +404,12 @@ sensor:
             char buf[10];
             snprintf(buf, sizeof(buf), "%.1f°", x);
             return std::string(buf);
+          text_color: !lambda |-
+            if (isnan(x)) return lv_color_hex(0xFFFFFF);
+            if (x < 18) return lv_color_hex(${col_info});
+            if (x < 23) return lv_color_hex(${col_ok});
+            if (x < 26) return lv_color_hex(${col_solar});
+            return lv_color_hex(${col_alert});
 
   # --- Energy page (page 3 / energy_page) ---
   # Power shown in W (kW-native readings x1000); isnan -> "--" (e.g. offline EV).
@@ -467,6 +509,8 @@ sensor:
             char buf[16];
             snprintf(buf, sizeof(buf), "%.0f W", x);
             return std::string(buf);
+          # Coloured while running (> 5 W), grey when idle.
+          text_color: !lambda "return lv_color_hex(x > 5 ? ${col_cyan} : ${col_label});"
 
   - platform: homeassistant
     id: shelly1_power
@@ -479,6 +523,8 @@ sensor:
             char buf[16];
             snprintf(buf, sizeof(buf), "%.0f W", x);
             return std::string(buf);
+          # Coloured while running (> 5 W), grey when idle.
+          text_color: !lambda "return lv_color_hex(x > 5 ? ${col_purple} : ${col_label});"
 
 # ---- Airco modes (page 4 / devices_page) — climate HVAC mode as text -------
 # A climate entity's state is a mode STRING ("cool"/"off"/...), which a numeric
@@ -502,9 +548,15 @@ text_sensor:
       - lvgl.label.update:
           id: ac_woonkamer_label
           text_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_mid});
-            if (x == "heat") return lv_color_hex(${col_high});
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_label});
+      - lvgl.widget.update:
+          id: ac_woonkamer_btn
+          bg_color: !lambda |-
+            if (x == "cool") return lv_color_hex(${col_cool_bg});
+            if (x == "heat") return lv_color_hex(${col_heat_bg});
+            return lv_color_hex(${col_tile});
 
   - platform: homeassistant
     id: climate_overloop
@@ -523,9 +575,15 @@ text_sensor:
       - lvgl.label.update:
           id: ac_overloop_label
           text_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_mid});
-            if (x == "heat") return lv_color_hex(${col_high});
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_label});
+      - lvgl.widget.update:
+          id: ac_overloop_btn
+          bg_color: !lambda |-
+            if (x == "cool") return lv_color_hex(${col_cool_bg});
+            if (x == "heat") return lv_color_hex(${col_heat_bg});
+            return lv_color_hex(${col_tile});
 
   - platform: homeassistant
     id: climate_slaapkamer
@@ -544,9 +602,15 @@ text_sensor:
       - lvgl.label.update:
           id: ac_slaapkamer_label
           text_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_mid});
-            if (x == "heat") return lv_color_hex(${col_high});
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_label});
+      - lvgl.widget.update:
+          id: ac_slaapkamer_btn
+          bg_color: !lambda |-
+            if (x == "cool") return lv_color_hex(${col_cool_bg});
+            if (x == "heat") return lv_color_hex(${col_heat_bg});
+            return lv_color_hex(${col_tile});
 
 # ---- Over-ceiling detection (5 s debounce) ---------------------------------
 # Alarm when the EMS projected end-of-quarter peak exceeds the EMS ceiling
@@ -712,20 +776,21 @@ lvgl:
   buffer_size: 25%
   touchscreens:
     - touchscreen_id: cyd_touch
+  # Restyle 2026-12-01: every button is a flat dark tile by default (no
+  # gradient/shadow); individual buttons override bg_color for a tinted tile.
   theme:
     button:
-      bg_color: ${col_mid}
-      bg_grad_color: ${col_btn_bot}
-      bg_grad_dir: VER
-      radius: 8
+      bg_color: ${col_tile}
+      bg_grad_dir: NONE
+      shadow_width: 0
+      radius: 10
       text_color: 0xFFFFFF
 
   # --- Page-flip button: lives on the top_layer (always-on-top), so it is
   #     visible/tappable on EVERY page. Tapping cycles to the next page. To add
-  #     a page, just append it to `pages:` below (and give it an on_load that
-  #     calls set_page_dots + a 5th dot here).
-  #     Restyle 2026-12-01: dark card with a chevron + 4 page dots (set by
-  #     each page's on_load -> set_page_dots).
+  #     a page, append it to `pages:` below, give it an on_load that calls
+  #     set_page_dots, and add a 5th dot here.
+  #     Dark card with a chevron + 4 page dots (set by each page's on_load).
   top_layer:
     widgets:
       - button:
@@ -735,9 +800,6 @@ lvgl:
           width: 74
           height: 64
           bg_color: ${col_card}
-          bg_grad_dir: NONE
-          shadow_width: 0
-          radius: 10
           pad_all: 0
           widgets:
             - label:
@@ -807,6 +869,9 @@ lvgl:
             - lvgl.page.next:
 
   pages:
+    # =====================================================================
+    # PAGE 1 — main: power card + AI usage rings + gate/door tiles
+    # =====================================================================
     - id: main_page
       bg_color: ${col_bg}
       on_load:
@@ -814,7 +879,7 @@ lvgl:
             id: set_page_dots
             page: 0
       widgets:
-        # --- Power card (restyled 2026-12-01) -----------------------------
+        # --- Power card -----------------------------------------------------
         # Value top-left (montserrat_40) + a thin bar underneath showing the EMS
         # quarter projection as % of the plafond; value and bar share the
         # status colour (update_power_color). 230 wide to clear the Page button.
@@ -880,12 +945,11 @@ lvgl:
                     - script.execute: mute_timer
               - script.execute: play_tap
 
-        # --- AI usage cards (restyled 2026-12-01) -------------------------
-        # Two display-only dark cards (Claude | z.ai), 152x98 at y 72. Each has a
-        # brand-colour dot + title and two 270-degree ring meters (5u | week):
-        # % in the ring, caption in the ring's bottom gap, reset countdown below.
-        # Label ids are unchanged, so the sensor on_value updates still apply;
-        # the % sensors also drive the *_arc rings.
+        # --- AI usage cards ---------------------------------------------------
+        # Two display-only cards (Claude | z.ai), 152x118 at y 72, each tinted in
+        # its brand colour, with two 68-px 270-degree ring meters (5u | week):
+        # % inside, caption in the ring's bottom gap, reset countdown below.
+        # The % sensors update both the *_label and the *_arc.
 
         # --- Card: Claude -------------------------------------------------
         - obj:
@@ -893,52 +957,39 @@ lvgl:
             x: 6
             y: 72
             width: 152
-            height: 98
-            bg_color: ${col_card}
+            height: 118
+            bg_color: ${col_claude_bg}
             bg_opa: COVER
             radius: 10
             border_width: 0
             pad_all: 0
             scrollable: false
             widgets:
-              - obj:
-                  align: TOP_LEFT
-                  x: 11
-                  y: 11
-                  width: 7
-                  height: 7
-                  radius: 4
-                  bg_color: ${col_claude}
-                  bg_opa: COVER
-                  border_width: 0
-                  pad_all: 0
-                  clickable: false
-                  scrollable: false
               - label:
                   text: "Claude"
                   align: TOP_LEFT
-                  x: 23
-                  y: 6
-                  text_color: 0xFFFFFF
+                  x: 10
+                  y: 4
+                  text_color: ${col_claude}
                   text_font: montserrat_14
               # Ring: 5u
               - arc:
                   id: claude_5h_arc
                   align: TOP_LEFT
-                  x: 12
-                  y: 25
-                  width: 52
-                  height: 52
+                  x: 5
+                  y: 22
+                  width: 68
+                  height: 68
                   value: 0
                   adjustable: false
                   clickable: false
                   pad_all: 0
-                  arc_color: ${col_track}
-                  arc_width: 6
+                  arc_color: ${col_claude_track}
+                  arc_width: 8
                   arc_rounded: true
                   indicator:
                     arc_color: ${col_claude}
-                    arc_width: 6
+                    arc_width: 8
                     arc_rounded: true
                   knob:
                     bg_opa: TRANSP
@@ -947,18 +998,18 @@ lvgl:
                   id: claude_5h_label
                   text: "--"
                   align: TOP_LEFT
-                  x: 12
-                  y: 42
-                  width: 52
+                  x: 5
+                  y: 45
+                  width: 68
                   text_align: CENTER
                   text_color: 0xFFFFFF
-                  text_font: montserrat_16
+                  text_font: montserrat_20
               - label:
                   text: "5u"
                   align: TOP_LEFT
-                  x: 12
-                  y: 67
-                  width: 52
+                  x: 5
+                  y: 79
+                  width: 68
                   text_align: CENTER
                   text_color: ${col_label}
                   text_font: montserrat_12
@@ -966,30 +1017,30 @@ lvgl:
                   id: claude_reset_label
                   text: "--"
                   align: TOP_LEFT
-                  x: 12
-                  y: 80
-                  width: 52
+                  x: 5
+                  y: 96
+                  width: 68
                   text_align: CENTER
                   text_color: 0xFFFFFF
-                  text_font: montserrat_12
+                  text_font: montserrat_14
               # Ring: week
               - arc:
                   id: claude_week_arc
                   align: TOP_LEFT
-                  x: 88
-                  y: 25
-                  width: 52
-                  height: 52
+                  x: 79
+                  y: 22
+                  width: 68
+                  height: 68
                   value: 0
                   adjustable: false
                   clickable: false
                   pad_all: 0
-                  arc_color: ${col_track}
-                  arc_width: 6
+                  arc_color: ${col_claude_track}
+                  arc_width: 8
                   arc_rounded: true
                   indicator:
                     arc_color: ${col_claude}
-                    arc_width: 6
+                    arc_width: 8
                     arc_rounded: true
                   knob:
                     bg_opa: TRANSP
@@ -998,18 +1049,18 @@ lvgl:
                   id: claude_week_label
                   text: "--"
                   align: TOP_LEFT
-                  x: 88
-                  y: 42
-                  width: 52
+                  x: 79
+                  y: 45
+                  width: 68
                   text_align: CENTER
                   text_color: 0xFFFFFF
-                  text_font: montserrat_16
+                  text_font: montserrat_20
               - label:
                   text: "week"
                   align: TOP_LEFT
-                  x: 88
-                  y: 67
-                  width: 52
+                  x: 79
+                  y: 79
+                  width: 68
                   text_align: CENTER
                   text_color: ${col_label}
                   text_font: montserrat_12
@@ -1017,12 +1068,12 @@ lvgl:
                   id: claude_week_reset_label
                   text: "--"
                   align: TOP_LEFT
-                  x: 88
-                  y: 80
-                  width: 52
+                  x: 79
+                  y: 96
+                  width: 68
                   text_align: CENTER
                   text_color: 0xFFFFFF
-                  text_font: montserrat_12
+                  text_font: montserrat_14
 
         # --- Card: z.ai ---------------------------------------------------
         - obj:
@@ -1030,52 +1081,39 @@ lvgl:
             x: 162
             y: 72
             width: 152
-            height: 98
-            bg_color: ${col_card}
+            height: 118
+            bg_color: ${col_zai_bg}
             bg_opa: COVER
             radius: 10
             border_width: 0
             pad_all: 0
             scrollable: false
             widgets:
-              - obj:
-                  align: TOP_LEFT
-                  x: 11
-                  y: 11
-                  width: 7
-                  height: 7
-                  radius: 4
-                  bg_color: ${col_zai}
-                  bg_opa: COVER
-                  border_width: 0
-                  pad_all: 0
-                  clickable: false
-                  scrollable: false
               - label:
                   text: "z.ai"
                   align: TOP_LEFT
-                  x: 23
-                  y: 6
-                  text_color: 0xFFFFFF
+                  x: 10
+                  y: 4
+                  text_color: ${col_zai}
                   text_font: montserrat_14
               # Ring: 5u
               - arc:
                   id: zai_5h_arc
                   align: TOP_LEFT
-                  x: 12
-                  y: 25
-                  width: 52
-                  height: 52
+                  x: 5
+                  y: 22
+                  width: 68
+                  height: 68
                   value: 0
                   adjustable: false
                   clickable: false
                   pad_all: 0
-                  arc_color: ${col_track}
-                  arc_width: 6
+                  arc_color: ${col_zai_track}
+                  arc_width: 8
                   arc_rounded: true
                   indicator:
                     arc_color: ${col_zai}
-                    arc_width: 6
+                    arc_width: 8
                     arc_rounded: true
                   knob:
                     bg_opa: TRANSP
@@ -1084,18 +1122,18 @@ lvgl:
                   id: zai_5h_label
                   text: "--"
                   align: TOP_LEFT
-                  x: 12
-                  y: 42
-                  width: 52
+                  x: 5
+                  y: 45
+                  width: 68
                   text_align: CENTER
                   text_color: 0xFFFFFF
-                  text_font: montserrat_16
+                  text_font: montserrat_20
               - label:
                   text: "5u"
                   align: TOP_LEFT
-                  x: 12
-                  y: 67
-                  width: 52
+                  x: 5
+                  y: 79
+                  width: 68
                   text_align: CENTER
                   text_color: ${col_label}
                   text_font: montserrat_12
@@ -1103,30 +1141,30 @@ lvgl:
                   id: zai_reset_label
                   text: "--"
                   align: TOP_LEFT
-                  x: 12
-                  y: 80
-                  width: 52
+                  x: 5
+                  y: 96
+                  width: 68
                   text_align: CENTER
                   text_color: 0xFFFFFF
-                  text_font: montserrat_12
+                  text_font: montserrat_14
               # Ring: week
               - arc:
                   id: zai_week_arc
                   align: TOP_LEFT
-                  x: 88
-                  y: 25
-                  width: 52
-                  height: 52
+                  x: 79
+                  y: 22
+                  width: 68
+                  height: 68
                   value: 0
                   adjustable: false
                   clickable: false
                   pad_all: 0
-                  arc_color: ${col_track}
-                  arc_width: 6
+                  arc_color: ${col_zai_track}
+                  arc_width: 8
                   arc_rounded: true
                   indicator:
                     arc_color: ${col_zai}
-                    arc_width: 6
+                    arc_width: 8
                     arc_rounded: true
                   knob:
                     bg_opa: TRANSP
@@ -1135,18 +1173,18 @@ lvgl:
                   id: zai_week_label
                   text: "--"
                   align: TOP_LEFT
-                  x: 88
-                  y: 42
-                  width: 52
+                  x: 79
+                  y: 45
+                  width: 68
                   text_align: CENTER
                   text_color: 0xFFFFFF
-                  text_font: montserrat_16
+                  text_font: montserrat_20
               - label:
                   text: "week"
                   align: TOP_LEFT
-                  x: 88
-                  y: 67
-                  width: 52
+                  x: 79
+                  y: 79
+                  width: 68
                   text_align: CENTER
                   text_color: ${col_label}
                   text_font: montserrat_12
@@ -1154,46 +1192,35 @@ lvgl:
                   id: zai_week_reset_label
                   text: "--"
                   align: TOP_LEFT
-                  x: 88
-                  y: 80
-                  width: 52
+                  x: 79
+                  y: 96
+                  width: 68
                   text_align: CENTER
                   text_color: 0xFFFFFF
-                  text_font: montserrat_12
+                  text_font: montserrat_14
 
-        # --- Three action tiles side by side (restyled 2026-12-01) ---------
-        # y 174..236, each 100 wide; 6px side margins, 4px gaps. Dark tile, blue
-        # MDI icon, action label + grey caption. Same switch.toggle actions.
-
-        # --- Tile: garage open --------------------------------------------
+        # --- Three action tiles (icon + caption), y 194..236 ------------------
+        # Garage tiles tinted blue, door lock tinted purple. Same switch.toggle
+        # actions as before.
         - button:
             align: TOP_LEFT
             x: 6
-            y: 174
+            y: 194
             width: 100
-            height: 62
-            bg_color: ${col_tile}
-            bg_grad_dir: NONE
-            shadow_width: 0
-            radius: 10
+            height: 42
+            bg_color: ${col_tile_blue}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F005D"     # mdi:arrow-up
                   align: TOP_MID
-                  y: 5
+                  y: 3
                   text_color: ${col_info}
                   text_font: mdi_20
               - label:
-                  text: "Openen"
-                  align: TOP_MID
-                  y: 28
-                  text_color: 0xFFFFFF
-                  text_font: montserrat_14
-              - label:
                   text: "Garage"
                   align: TOP_MID
-                  y: 45
+                  y: 25
                   text_color: ${col_label}
                   text_font: montserrat_12
             on_short_click:
@@ -1204,35 +1231,25 @@ lvgl:
                     entity_id: !secret garage_open_switch
               - script.execute: play_tap
 
-        # --- Tile: garage close -------------------------------------------
         - button:
             align: TOP_LEFT
             x: 110
-            y: 174
+            y: 194
             width: 100
-            height: 62
-            bg_color: ${col_tile}
-            bg_grad_dir: NONE
-            shadow_width: 0
-            radius: 10
+            height: 42
+            bg_color: ${col_tile_blue}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F0045"     # mdi:arrow-down
                   align: TOP_MID
-                  y: 5
+                  y: 3
                   text_color: ${col_info}
                   text_font: mdi_20
               - label:
-                  text: "Sluiten"
-                  align: TOP_MID
-                  y: 28
-                  text_color: 0xFFFFFF
-                  text_font: montserrat_14
-              - label:
                   text: "Garage"
                   align: TOP_MID
-                  y: 45
+                  y: 25
                   text_color: ${col_label}
                   text_font: montserrat_12
             on_short_click:
@@ -1243,35 +1260,25 @@ lvgl:
                     entity_id: !secret garage_close_switch
               - script.execute: play_tap
 
-        # --- Tile: door lock ----------------------------------------------
         - button:
             align: TOP_LEFT
             x: 214
-            y: 174
+            y: 194
             width: 100
-            height: 62
-            bg_color: ${col_tile}
-            bg_grad_dir: NONE
-            shadow_width: 0
-            radius: 10
+            height: 42
+            bg_color: ${col_tile_purple}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F0341"     # mdi:lock-outline
                   align: TOP_MID
-                  y: 5
-                  text_color: ${col_info}
+                  y: 3
+                  text_color: ${col_purple}
                   text_font: mdi_20
-              - label:
-                  text: "Deurslot"
-                  align: TOP_MID
-                  y: 28
-                  text_color: 0xFFFFFF
-                  text_font: montserrat_14
               - label:
                   text: "Wachtkamer"
                   align: TOP_MID
-                  y: 45
+                  y: 25
                   text_color: ${col_label}
                   text_font: montserrat_12
             on_short_click:
@@ -1282,11 +1289,11 @@ lvgl:
                     entity_id: !secret doorlock_switch
               - script.execute: play_tap
 
-        # =====================================================================
-        # PAGE 2 — Energie: NET grid power + solar + battery + 2 EV stop-buttons
-        # power_combined is REUSED (same sensor as the main-page card); the other
-        # 6 readouts are dedicated sensors. EV buttons call switch.turn_off + beep.
-        # =====================================================================
+    # =====================================================================
+    # PAGE 2 — Energie: NET + gem, solar (SolarLog | Solarman), battery,
+    # VS4-V1 light tile, 2 EV stop-buttons. NET reuses power_combined.
+    # Left column is 230 wide to clear the top-right Page button.
+    # =====================================================================
     - id: energy_page
       bg_color: ${col_bg}
       on_load:
@@ -1294,153 +1301,173 @@ lvgl:
             id: set_page_dots
             page: 1
       widgets:
-        # --- NET card (reuses power_combined; NET + gem side by side, W) -
+        # --- NET card: live grid power (green when exporting) + average ----
         - obj:
             align: TOP_LEFT
             x: 6
             y: 4
             width: 230
-            height: 54
+            height: 64
             bg_color: ${col_card}
             bg_opa: COVER
-            radius: 8
+            radius: 10
             border_width: 0
             pad_all: 0
+            scrollable: false
             widgets:
               - label:
-                  text: "NET"
+                  text: "\U000F0241"     # mdi:flash
                   align: TOP_LEFT
                   x: 8
-                  y: 4
+                  y: 5
+                  text_color: ${col_yellow}
+                  text_font: mdi_20
+              - label:
+                  text: "Net"
+                  align: TOP_LEFT
+                  x: 32
+                  y: 8
                   text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   id: energy_net_label
                   text: "-- W"
                   align: TOP_LEFT
-                  x: 8
-                  y: 20
+                  x: 10
+                  y: 32
                   text_color: 0xFFFFFF
                   text_font: montserrat_24
               - label:
                   text: "gem"
                   align: TOP_LEFT
-                  x: 118
-                  y: 4
+                  x: 124
+                  y: 8
                   text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   id: energy_avg_label
                   text: "-- W"
                   align: TOP_LEFT
-                  x: 118
-                  y: 20
-                  text_color: 0xFFFFFF
+                  x: 124
+                  y: 32
+                  text_color: ${col_label}
                   text_font: montserrat_24
 
-        # --- ZON card (SolarLog + Solarman live solar power, W) ---------
+        # --- ZON card: SolarLog | Solarman, amber ---------------------------
         - obj:
             align: TOP_LEFT
             x: 6
-            y: 62
+            y: 72
             width: 230
-            height: 48
-            bg_color: ${col_card}
+            height: 62
+            bg_color: ${col_solar_bg}
             bg_opa: COVER
-            radius: 8
+            radius: 10
             border_width: 0
             pad_all: 0
+            scrollable: false
             widgets:
               - label:
-                  text: "SolarLog"
+                  text: "\U000F05A8"     # mdi:white-balance-sunny
                   align: TOP_LEFT
                   x: 8
                   y: 4
+                  text_color: ${col_solar}
+                  text_font: mdi_20
+              - label:
+                  text: "SolarLog"
+                  align: TOP_LEFT
+                  x: 32
+                  y: 7
                   text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   id: solar_power_label
                   text: "-- W"
                   align: TOP_LEFT
-                  x: 8
-                  y: 20
+                  x: 10
+                  y: 29
                   text_color: ${col_solar}
                   text_font: montserrat_24
               - label:
                   text: "Solarman"
                   align: TOP_LEFT
-                  x: 120
-                  y: 4
+                  x: 124
+                  y: 7
                   text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   id: solar_solarman_label
                   text: "-- W"
                   align: TOP_LEFT
-                  x: 120
-                  y: 20
+                  x: 124
+                  y: 29
                   text_color: ${col_solar}
                   text_font: montserrat_24
 
-        # --- BATT card (charge + / discharge -) --------------------------
+        # --- BATT card: charge (green) / discharge (blue) --------------------
         - obj:
             align: TOP_LEFT
             x: 6
-            y: 114
+            y: 138
             width: 230
             height: 40
             bg_color: ${col_card}
             bg_opa: COVER
-            radius: 8
+            radius: 10
             border_width: 0
             pad_all: 0
+            scrollable: false
             widgets:
               - label:
-                  text: "BATT"
-                  align: TOP_LEFT
+                  text: "\U000F1901"     # mdi:home-battery
+                  align: LEFT_MID
                   x: 8
-                  y: 13
-                  text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_color: ${col_ok}
+                  text_font: mdi_20
               - label:
                   id: batt_charge_label
                   text: "+-- W"
-                  align: TOP_LEFT
-                  x: 54
-                  y: 13
-                  text_color: ${col_low}
-                  text_font: montserrat_14
+                  align: LEFT_MID
+                  x: 36
+                  text_color: ${col_ok}
+                  text_font: montserrat_16
               - label:
                   text: "/"
-                  align: TOP_LEFT
+                  align: LEFT_MID
                   x: 116
-                  y: 13
                   text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_font: montserrat_16
               - label:
                   id: batt_discharge_label
                   text: "-- W"
-                  align: TOP_LEFT
-                  x: 126
-                  y: 13
-                  text_color: ${col_mid}
-                  text_font: montserrat_14
+                  align: LEFT_MID
+                  x: 128
+                  text_color: ${col_info}
+                  text_font: montserrat_16
 
-        # --- Light toggle (fills the square gap under the Pagina button,
-        #     right of the ZON/BATT cards) — toggles a lighting switch.
-        #     74x74 square aligned with the Pagina button's width/x. -----
+        # --- VS4-V1 light tile (under the Page button) ----------------------
         - button:
             align: TOP_LEFT
             x: 240
-            y: 70
+            y: 72
             width: 74
-            height: 74
+            height: 106
+            bg_color: ${col_tile_yellow}
+            pad_all: 0
             widgets:
               - label:
+                  text: "\U000F0335"     # mdi:lightbulb
+                  align: TOP_MID
+                  y: 24
+                  text_color: ${col_yellow}
+                  text_font: mdi_32
+              - label:
                   text: "VS4-V1"
-                  align: CENTER
-                  width: 64
-                  text_align: CENTER
+                  align: TOP_MID
+                  y: 66
+                  text_color: ${col_label}
+                  text_font: montserrat_12
             on_short_click:
               - logger.log: "Button: VS4-V1 -> toggle verlichting_vs4_switch"
               - homeassistant.action:
@@ -1449,34 +1476,41 @@ lvgl:
                     entity_id: !secret verlichting_vs4_switch
               - script.execute: play_tap
 
-        # --- EV stop-buttons (red; turn_off + beep) ----------------------
+        # --- EV stop-buttons (red): switch.turn_off + tap tick ---------------
         - button:
             align: TOP_LEFT
             x: 6
-            y: 158
+            y: 182
             width: 152
-            height: 78
-            bg_color: ${col_high}
-            bg_grad_color: ${col_high}
-            bg_grad_dir: VER
-            radius: 8
+            height: 54
+            bg_color: ${col_alert}
+            pad_all: 0
             widgets:
               - label:
+                  text: "\U000F0B6C"     # mdi:car-electric
+                  align: LEFT_MID
+                  x: 8
+                  text_color: 0xFFFFFF
+                  text_font: mdi_20
+              - label:
                   text: "Enyaq"
-                  align: TOP_MID
+                  align: TOP_LEFT
+                  x: 36
                   y: 6
                   text_color: 0xFFFFFF
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   id: enyaq_power_label
                   text: "-- kW"
-                  align: CENTER
+                  align: TOP_LEFT
+                  x: 36
+                  y: 24
                   text_color: 0xFFFFFF
-                  text_font: montserrat_24
+                  text_font: montserrat_20
               - label:
                   text: "STOP"
-                  align: BOTTOM_MID
-                  y: -6
+                  align: RIGHT_MID
+                  x: -8
                   text_color: 0xFFFFFF
                   text_font: montserrat_14
             on_short_click:
@@ -1490,30 +1524,37 @@ lvgl:
         - button:
             align: TOP_LEFT
             x: 162
-            y: 158
+            y: 182
             width: 152
-            height: 78
-            bg_color: ${col_high}
-            bg_grad_color: ${col_high}
-            bg_grad_dir: VER
-            radius: 8
+            height: 54
+            bg_color: ${col_alert}
+            pad_all: 0
             widgets:
               - label:
+                  text: "\U000F0B6C"     # mdi:car-electric
+                  align: LEFT_MID
+                  x: 8
+                  text_color: 0xFFFFFF
+                  text_font: mdi_20
+              - label:
                   text: "ID.4"
-                  align: TOP_MID
+                  align: TOP_LEFT
+                  x: 36
                   y: 6
                   text_color: 0xFFFFFF
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   id: vin_power_label
                   text: "-- kW"
-                  align: CENTER
+                  align: TOP_LEFT
+                  x: 36
+                  y: 24
                   text_color: 0xFFFFFF
-                  text_font: montserrat_24
+                  text_font: montserrat_20
               - label:
                   text: "STOP"
-                  align: BOTTOM_MID
-                  y: -6
+                  align: RIGHT_MID
+                  x: -8
                   text_color: 0xFFFFFF
                   text_font: montserrat_14
             on_short_click:
@@ -1524,9 +1565,12 @@ lvgl:
                     entity_id: !secret vin_charge_switch
               - script.execute: play_tap
 
-        # =====================================================================
-        # PAGE 3 — Apparaten: washing machine + dryer + 3 AC modes
-        # =====================================================================
+    # =====================================================================
+    # PAGE 3 — Apparaten: washing machine + dryer (left of the Page button)
+    # + AIRCO card with 3 tappable mode pills (cycle cool -> heat -> off).
+    # Each pill is a button with the mode label inside; the climate
+    # text_sensors set the label text/colour and the pill colour.
+    # =====================================================================
     - id: devices_page
       bg_color: ${col_bg}
       on_load:
@@ -1534,145 +1578,145 @@ lvgl:
             id: set_page_dots
             page: 2
       widgets:
-        # --- Wasmachine card (left) --------------------------------------
+        # --- Wasmachine card (value cyan while running) ---------------------
         - obj:
             align: TOP_LEFT
             x: 6
             y: 4
-            width: 152
-            height: 66
+            width: 113
+            height: 64
             bg_color: ${col_card}
             bg_opa: COVER
-            radius: 8
+            radius: 10
             border_width: 0
             pad_all: 0
+            scrollable: false
             widgets:
               - label:
-                  text: "Wasmachine"
+                  text: "\U000F072A"     # mdi:washing-machine
                   align: TOP_LEFT
-                  x: 8
-                  y: 6
+                  x: 7
+                  y: 5
+                  text_color: ${col_cyan}
+                  text_font: mdi_20
+              - label:
+                  text: "Was"
+                  align: TOP_LEFT
+                  x: 31
+                  y: 8
                   text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   id: washer_label
                   text: "-- W"
                   align: TOP_LEFT
-                  x: 8
-                  y: 34
-                  text_color: 0xFFFFFF
+                  x: 9
+                  y: 32
+                  text_color: ${col_label}
                   text_font: montserrat_24
 
-        # --- Droogkast card (right) — caption+value TOP_LEFT to clear the
-        #     top-right Page button (same idea as temp_page's Binnen card). ---
+        # --- Droogkast card (value purple while running) --------------------
         - obj:
             align: TOP_LEFT
-            x: 162
+            x: 123
             y: 4
-            width: 152
-            height: 66
+            width: 113
+            height: 64
             bg_color: ${col_card}
             bg_opa: COVER
-            radius: 8
+            radius: 10
             border_width: 0
             pad_all: 0
+            scrollable: false
             widgets:
               - label:
-                  text: "Droogkast"
+                  text: "\U000F0917"     # mdi:tumble-dryer
                   align: TOP_LEFT
-                  x: 8
-                  y: 6
+                  x: 7
+                  y: 5
+                  text_color: ${col_purple}
+                  text_font: mdi_20
+              - label:
+                  text: "Droog"
+                  align: TOP_LEFT
+                  x: 31
+                  y: 8
                   text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   id: dryer_label
                   text: "-- W"
                   align: TOP_LEFT
-                  x: 8
-                  y: 34
-                  text_color: 0xFFFFFF
+                  x: 9
+                  y: 32
+                  text_color: ${col_label}
                   text_font: montserrat_24
 
-        # --- AIRCO card (3 mode readouts) --------------------------------
+        # --- AIRCO card: 3 rows, tappable mode pill on the right -----------
         - obj:
             align: TOP_LEFT
             x: 6
-            y: 76
+            y: 72
             width: 308
-            height: 160
+            height: 164
             bg_color: ${col_card}
             bg_opa: COVER
-            radius: 8
+            radius: 10
             border_width: 0
             pad_all: 0
+            scrollable: false
             widgets:
               - label:
-                  text: "AIRCO"
+                  text: "\U000F001B"     # mdi:air-conditioner
                   align: TOP_LEFT
                   x: 10
-                  y: 8
+                  y: 6
+                  text_color: ${col_info}
+                  text_font: mdi_20
+              - label:
+                  text: "Airco"
+                  align: TOP_LEFT
+                  x: 36
+                  y: 9
                   text_color: ${col_label}
-                  text_font: montserrat_14
+                  text_font: montserrat_12
               - label:
                   text: "Woonkamer"
                   align: TOP_LEFT
                   x: 14
-                  y: 44
-                  text_color: ${col_label}
-                  text_font: montserrat_14
-              - label:
-                  id: ac_woonkamer_label
-                  text: "--"
-                  align: TOP_LEFT
-                  x: 200
-                  y: 36
-                  text_color: ${col_label}
-                  text_font: montserrat_24
+                  y: 46
+                  text_color: 0xFFFFFF
+                  text_font: montserrat_16
               - label:
                   text: "Overloop"
                   align: TOP_LEFT
                   x: 14
-                  y: 82
-                  text_color: ${col_label}
-                  text_font: montserrat_14
-              - label:
-                  id: ac_overloop_label
-                  text: "--"
-                  align: TOP_LEFT
-                  x: 200
-                  y: 74
-                  text_color: ${col_label}
-                  text_font: montserrat_24
+                  y: 86
+                  text_color: 0xFFFFFF
+                  text_font: montserrat_16
               - label:
                   text: "Slaapkamer"
                   align: TOP_LEFT
                   x: 14
-                  y: 120
-                  text_color: ${col_label}
-                  text_font: montserrat_14
-              - label:
-                  id: ac_slaapkamer_label
-                  text: "--"
-                  align: TOP_LEFT
-                  x: 200
-                  y: 112
-                  text_color: ${col_label}
-                  text_font: montserrat_24
-              # --- AC mode tap-targets: transparent overlay buttons sitting over
-              #     each status readout. A tap cycles cool -> heat -> off -> cool
-              #     and calls climate.set_hvac_mode. entity_id stays a !secret
-              #     (never inside a lambda); the next mode is picked by branching
-              #     on the text_sensor's current state. The label beneath is
-              #     untouched and keeps reflecting the confirmed climate state.
+                  y: 126
+                  text_color: 0xFFFFFF
+                  text_font: montserrat_16
               - button:
                   id: ac_woonkamer_btn
                   align: TOP_LEFT
-                  x: 200
-                  y: 32
-                  width: 108
-                  height: 36
-                  bg_opa: TRANSP
-                  border_width: 0
+                  x: 192
+                  y: 38
+                  width: 106
+                  height: 34
+                  radius: 17
+                  pad_all: 0
+                  widgets:
+                    - label:
+                        id: ac_woonkamer_label
+                        text: "--"
+                        align: CENTER
+                        text_color: ${col_label}
+                        text_font: montserrat_20
                   on_short_click:
                     - logger.log: "AC Woonkamer tap -> cycle cool/heat/off"
                     - if:
@@ -1704,12 +1748,19 @@ lvgl:
               - button:
                   id: ac_overloop_btn
                   align: TOP_LEFT
-                  x: 200
-                  y: 70
-                  width: 108
-                  height: 36
-                  bg_opa: TRANSP
-                  border_width: 0
+                  x: 192
+                  y: 78
+                  width: 106
+                  height: 34
+                  radius: 17
+                  pad_all: 0
+                  widgets:
+                    - label:
+                        id: ac_overloop_label
+                        text: "--"
+                        align: CENTER
+                        text_color: ${col_label}
+                        text_font: montserrat_20
                   on_short_click:
                     - logger.log: "AC Overloop tap -> cycle cool/heat/off"
                     - if:
@@ -1741,12 +1792,19 @@ lvgl:
               - button:
                   id: ac_slaapkamer_btn
                   align: TOP_LEFT
-                  x: 200
-                  y: 108
-                  width: 108
-                  height: 36
-                  bg_opa: TRANSP
-                  border_width: 0
+                  x: 192
+                  y: 118
+                  width: 106
+                  height: 34
+                  radius: 17
+                  pad_all: 0
+                  widgets:
+                    - label:
+                        id: ac_slaapkamer_label
+                        text: "--"
+                        align: CENTER
+                        text_color: ${col_label}
+                        text_font: montserrat_20
                   on_short_click:
                     - logger.log: "AC Slaapkamer tap -> cycle cool/heat/off"
                     - if:
@@ -1776,10 +1834,11 @@ lvgl:
                                       hvac_mode: "cool"
                     - script.execute: play_tap
 
-        # =====================================================================
-        # PAGE 4 — Temperatures: Buiten (outside) | Binnen (inside), side by side
-        # (moved to last in the cycle on user request — main → Energie → Apparaten → here)
-        # =====================================================================
+    # =====================================================================
+    # PAGE 4 — Temperatures: Buiten | Binnen, value coloured by temperature
+    # (see temp_outside / temp_inside on_value). Icon + caption stacked at
+    # top-left so the right card clears the Page button.
+    # =====================================================================
     - id: temp_page
       bg_color: ${col_bg}
       on_load:
@@ -1787,7 +1846,6 @@ lvgl:
             id: set_page_dots
             page: 3
       widgets:
-        # --- Card: Buiten (outside temp) — left half --------------------
         - obj:
             align: TOP_LEFT
             x: 6
@@ -1796,27 +1854,33 @@ lvgl:
             height: 232
             bg_color: ${col_card}
             bg_opa: COVER
-            radius: 8
+            radius: 10
             border_width: 0
             pad_all: 0
+            scrollable: false
             widgets:
+              - label:
+                  text: "\U000F0595"     # mdi:weather-partly-cloudy
+                  align: TOP_LEFT
+                  x: 10
+                  y: 10
+                  text_color: ${col_solar}
+                  text_font: mdi_32
               - label:
                   text: "Buiten"
                   align: TOP_LEFT
-                  x: 8
-                  y: 6
+                  x: 10
+                  y: 48
                   text_color: ${col_label}
                   text_font: montserrat_14
               - label:
                   id: temp_outside_label
                   text: "--°"
                   align: CENTER
+                  y: 14
                   text_color: 0xFFFFFF
                   text_font: montserrat_40
 
-        # --- Card: Binnen (inside temp) — right half --------------------
-        # Label pinned TOP_LEFT so it clears the top-right Page button.
-        # Value is CENTER (~mid-card, below the button) so no overlap.
         - obj:
             align: TOP_LEFT
             x: 162
@@ -1825,20 +1889,29 @@ lvgl:
             height: 232
             bg_color: ${col_card}
             bg_opa: COVER
-            radius: 8
+            radius: 10
             border_width: 0
             pad_all: 0
+            scrollable: false
             widgets:
+              - label:
+                  text: "\U000F0F54"     # mdi:home-thermometer
+                  align: TOP_LEFT
+                  x: 10
+                  y: 10
+                  text_color: ${col_heat}
+                  text_font: mdi_32
               - label:
                   text: "Binnen"
                   align: TOP_LEFT
-                  x: 8
-                  y: 6
+                  x: 10
+                  y: 48
                   text_color: ${col_label}
                   text_font: montserrat_14
               - label:
                   id: temp_inside_label
                   text: "--°"
                   align: CENTER
+                  y: 14
                   text_color: 0xFFFFFF
                   text_font: montserrat_40

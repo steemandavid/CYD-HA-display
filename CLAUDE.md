@@ -42,14 +42,18 @@ ESPHome firmware for a Cheap Yellow Display (CYD / ESP32-2432S028) acting as a w
 - `beep_loop` keeps looping while muted and only skips `rtttl.play`, so unmuting mid-alarm resumes beeping immediately. Only the alarm is muted — doorbell chime and tap ticks still sound.
 - **Visual:** power card bg → `col_muted` (dark red, true `0x3A1C1E` since 2026-12-01) + an `LV_SYMBOL_MUTE` (`\uF026`, built into Montserrat) icon in `col_alert` at the card's top-right.
 
-### Main page restyle (2026-12-01, Tessera-inspired)
-- Mocked up on a Design canvas first (current vs new vs alarm/muted), then implemented. Only `main_page` + the `top_layer` Page button changed; other pages keep their old look.
-- **Power card:** value `montserrat_40` top-left + `power_bar` (LVGL `bar`, 206x6) = EMS projection as % of plafond (clamped 0-100, NaN -> 0). `update_power_color` computes the status colour once into the `power_color` global (uint32 BGR) and applies it to both the label and the bar indicator. Softer status colours `col_ok/col_info/col_alert/col_warn` are main-page only; `col_low/mid/high/error` still drive the other pages.
-- **AI cards:** the 8 coloured cells became 2 dark cards (Claude | z.ai, 152x98) with two 270-degree `arc` ring meters each (`*_5h_arc`, `*_week_arc`), % inside, "5u"/"week" caption in the ring gap, reset countdown below. Label ids unchanged; the % sensors also `lvgl.arc.update` their ring. `col_zai` lightened to true `0x5B8DEF` for contrast on the dark card.
-- **Action tiles:** dark `col_tile` buttons (theme gradient overridden with `bg_grad_dir: NONE`) with a blue MDI icon (`mdi_20` web font, 3 glyphs: arrow-up/down, lock-outline; LVGL built-ins have no padlock), label + grey caption.
-- **Page button:** dark card, `LV_SYMBOL_RIGHT` chevron + 4 page dots (`page_dot_0..3`); each page's `on_load` calls `set_page_dots(page)`. Adding a page = add a dot + an `on_load`.
+### UI restyle, all pages (2026-12-01, Tessera-inspired)
+- Mocked up on a Design canvas first (main page: current vs new vs alarm/muted), implemented, then a 2nd round on user feedback ("colours too bland, gauges too small, do the other pages too"). **This supersedes the layout/colour details in the older per-page sections below** (Energy & Devices, Multi-page, AI usage rows, Alarm mute visuals).
+- **Palette:** vivid set `col_ok/info/alert/warn/heat/yellow/solar/cyan/purple/ice` + tinted card/tile backgrounds (`col_claude_bg`, `col_zai_bg`, `col_solar_bg`, `col_tile_blue/purple/yellow`, `col_cool_bg/heat_bg`). Old `col_low/mid/high/error/btn_bot` are gone. All still BGR-swapped. `col_claude` is now a vivid coral (true `0xFF7A45`), `col_zai` true `0x3D7BFF`.
+- **Theme:** every button defaults to a flat `col_tile` (no gradient/shadow, radius 10); buttons override `bg_color` for a tint.
+- **Icons:** MDI webfont, `mdi_20` (tiles + card headers) and `mdi_32` (light tile, temp page), only listed glyphs compiled. Codepoints from MDI `scss/_variables.scss`. LVGL built-ins have no padlock.
+- **Main page:** power card = value `montserrat_40` + `power_bar` (EMS projection % of plafond, status colour via the `power_color` global set in `update_power_color`). AI = 2 brand-tinted cards 152x118 with two 68-px `arc` rings each (8 px wide, % `montserrat_20`, "5u"/"week" in the ring gap, reset `montserrat_14`). Gate/door tiles shrunk to 42 high (y 194): icon + caption only (Garage up/down arrows blue-tinted, Wachtkamer padlock purple-tinted).
+- **Energie:** NET card (flash icon; NET value green while exporting, white when importing), solar card amber-tinted, battery row with icon, VS4-V1 tile 74x106 (lightbulb), EV stop buttons red 152x54 with car icon.
+- **Apparaten:** Was/Droog cards narrowed to 113 so they clear the Page button; value cyan/purple while > 5 W, grey idle. AIRCO rows have a **mode pill** (`ac_*_btn`, 106x34, radius 17) with the `ac_*_label` *inside* it; the climate text_sensors also set the pill bg (`col_cool_bg` / `col_heat_bg` / `col_tile`). Tap logic (cool -> heat -> off) unchanged.
+- **Temperatures:** icon + caption top-left, value coloured by temperature. Buiten: <=0 ice, <12 blue, <20 green, <26 amber, else red. Binnen: <18 blue, <23 green, <26 amber, else red.
+- **Page button:** chevron + 4 page dots (`page_dot_0..3`); each page's `on_load` calls `set_page_dots(page)`. Adding a page = add a dot + an `on_load`.
 - **YAML gotcha:** a lambda containing `? :` must be quoted (`!lambda "return a ? b : c;"`) or YAML fails with "mapping values are not allowed here".
-- Flash 72.6 -> 70.3 % (montserrat_48 no longer referenced).
+- Flash 72.6 -> 71.7 %.
 - **Rollback:** git tag `pre-restyle-2026-12-01`, plus `backups/2026-12-01-pre-restyle/` (git-ignored: yaml, secrets, `firmware.ota.bin` built 2026-11-18). Quickest: `esphome upload cyd-ha-control.yaml --device <CYD_IP> --file backups/2026-12-01-pre-restyle/firmware.ota.bin`, or `git checkout pre-restyle-2026-12-01 -- cyd-ha-control.yaml` then compile + upload.
 
 ### Stille Uren / quiet hours (2026-11-15)
@@ -157,7 +161,7 @@ ESPHome firmware for a Cheap Yellow Display (CYD / ESP32-2432S028) acting as a w
 
 - ✅ Power colour follows the capacity bracket (2026-11-18): red = EMS projection >= plafond, green/blue split at 2500 W within the bracket, orange = EMS data unavailable; `red_threshold` removed. Compiled, OTA-flashed, clean boot (proj 5.28 vs plaf 5.90 kW). **Visual verification pending user.** See "Power value colour".
 
-- ✅ Main page restyle (2026-12-01): dark cards, ring meters for AI usage, projection bar under the power value, icon tiles, page dots. Compiled (Flash 70.3 %), OTA-flashed, clean boot. **Visual/tap verification pending user.** Rollback tag `pre-restyle-2026-12-01`. See "Main page restyle".
+- ✅ UI restyle, all pages (2026-12-01): vivid palette, tinted cards, bigger AI ring gauges, icon tiles, MDI icons, AC mode pills, temperature colours, page dots. Round 1 (main page) user-approved; round 2 compiled (Flash 71.7 %), OTA-flashed, clean boot. **Visual verification of round 2 pending user.** Rollback tag `pre-restyle-2026-12-01`. See "UI restyle".
 
 - ✅ Stille Uren (2026-11-15): CYD silent (alarm, doorbell, tap ticks) while HA's `input_boolean.text_to_speech_volume_muted` is on. Compiled, OTA-flashed, doorbell press during quiet hours verified suppressed. See "Stille Uren / quiet hours".
 
