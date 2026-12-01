@@ -34,13 +34,23 @@ ESPHome firmware for a Cheap Yellow Display (CYD / ESP32-2432S028) acting as a w
 - No `rotation` or `transform` needed — the ILI9342 model + LVGL `rotation: 0` gives correct landscape orientation
 - LVGL blocks `rotation` in display config — use `model: ILI9342` to avoid needing it
 - `buffer_size: 25%` (no PSRAM on CYD)
-- **Colours are written BGR (R/B byte-swapped)** — the ILI9342 model sets `MADCTL=0x48` (BGR bit), so the panel swaps red/blue; the `col_*` substitutions pre-swap R/B to compensate. `color_order: BGR` has NO effect on the LVGL direct-buffer path (verified empirically — it left the output unchanged), so the swap must be handled in the colour values themselves. Without this, blue renders orange and red renders blue; green looked fine (nearly swap-symmetric), which hid the bug until blue/red were actually used (2026-06-13). The same BGR rule applies to the AI-row brand colours: `col_claude` (true `0xD97757` Claude clay → stored `0x5777D9`) and `col_zai` (true `0x1F63EC` z.ai blue → stored `0xEC631F`).
+- **Colours are written BGR (R/B byte-swapped)** — the ILI9342 model sets `MADCTL=0x48` (BGR bit), so the panel swaps red/blue; the `col_*` substitutions pre-swap R/B to compensate. `color_order: BGR` has NO effect on the LVGL direct-buffer path (verified empirically — it left the output unchanged), so the swap must be handled in the colour values themselves. Without this, blue renders orange and red renders blue; green looked fine (nearly swap-symmetric), which hid the bug until blue/red were actually used (2026-06-13). The same BGR rule applies to the AI-row brand colours: `col_claude` (true `0xD97757` Claude clay → stored `0x5777D9`) and `col_zai` (true `0x5B8DEF` z.ai blue since the 2026-12-01 restyle → stored `0xEF8D5B`; was `0x1F63EC`).
 
 ### Alarm mute (2026-10-23)
 - **Tap the main-page power card** to mute the over-ceiling `beep_loop` alarm (see "Over-ceiling alarm") for `mute_duration` (`8h` substitution); **tap again to unmute** early. Toggle plays the `play_tap` tick.
 - State = `globals` bool `alarm_muted` (not restored → a reboot clears the mute). Timer = `mute_timer` script (`mode: restart`, `delay: 8h` → `unmute_alarm`); unmute-early = `script.stop: mute_timer` + `unmute_alarm`.
 - `beep_loop` keeps looping while muted and only skips `rtttl.play`, so unmuting mid-alarm resumes beeping immediately. Only the alarm is muted — doorbell chime and tap ticks still sound.
-- **Visual:** power card bg → `col_muted` (dark red, true `0x4A1A1A`) + an `LV_SYMBOL_MUTE` (`\uF026`, built into Montserrat) icon in `col_high` at the card's top-right.
+- **Visual:** power card bg → `col_muted` (dark red, true `0x3A1C1E` since 2026-12-01) + an `LV_SYMBOL_MUTE` (`\uF026`, built into Montserrat) icon in `col_alert` at the card's top-right.
+
+### Main page restyle (2026-12-01, Tessera-inspired)
+- Mocked up on a Design canvas first (current vs new vs alarm/muted), then implemented. Only `main_page` + the `top_layer` Page button changed; other pages keep their old look.
+- **Power card:** value `montserrat_40` top-left + `power_bar` (LVGL `bar`, 206x6) = EMS projection as % of plafond (clamped 0-100, NaN -> 0). `update_power_color` computes the status colour once into the `power_color` global (uint32 BGR) and applies it to both the label and the bar indicator. Softer status colours `col_ok/col_info/col_alert/col_warn` are main-page only; `col_low/mid/high/error` still drive the other pages.
+- **AI cards:** the 8 coloured cells became 2 dark cards (Claude | z.ai, 152x98) with two 270-degree `arc` ring meters each (`*_5h_arc`, `*_week_arc`), % inside, "5u"/"week" caption in the ring gap, reset countdown below. Label ids unchanged; the % sensors also `lvgl.arc.update` their ring. `col_zai` lightened to true `0x5B8DEF` for contrast on the dark card.
+- **Action tiles:** dark `col_tile` buttons (theme gradient overridden with `bg_grad_dir: NONE`) with a blue MDI icon (`mdi_20` web font, 3 glyphs: arrow-up/down, lock-outline; LVGL built-ins have no padlock), label + grey caption.
+- **Page button:** dark card, `LV_SYMBOL_RIGHT` chevron + 4 page dots (`page_dot_0..3`); each page's `on_load` calls `set_page_dots(page)`. Adding a page = add a dot + an `on_load`.
+- **YAML gotcha:** a lambda containing `? :` must be quoted (`!lambda "return a ? b : c;"`) or YAML fails with "mapping values are not allowed here".
+- Flash 72.6 -> 70.3 % (montserrat_48 no longer referenced).
+- **Rollback:** git tag `pre-restyle-2026-12-01`, plus `backups/2026-12-01-pre-restyle/` (git-ignored: yaml, secrets, `firmware.ota.bin` built 2026-11-18). Quickest: `esphome upload cyd-ha-control.yaml --device <CYD_IP> --file backups/2026-12-01-pre-restyle/firmware.ota.bin`, or `git checkout pre-restyle-2026-12-01 -- cyd-ha-control.yaml` then compile + upload.
 
 ### Stille Uren / quiet hours (2026-11-15)
 - The CYD makes **no sound at all** during HA's Stille Uren: alarm `beep_loop`, doorbell chime and `play_tap` ticks are all skipped while `quiet_hours` is on.
@@ -146,6 +156,8 @@ ESPHome firmware for a Cheap Yellow Display (CYD / ESP32-2432S028) acting as a w
 - ✅ Alarm trigger → EMS (2026-10-25): beeps when the EMS projected end-of-quarter peak exceeds the EMS plafond (was: live power > 3000 W). Both sensors subscribed live (0.91 vs 6.80 kW), clean boot. **Field verification pending** (needs a real over-ceiling quarter). See "Over-ceiling alarm".
 
 - ✅ Power colour follows the capacity bracket (2026-11-18): red = EMS projection >= plafond, green/blue split at 2500 W within the bracket, orange = EMS data unavailable; `red_threshold` removed. Compiled, OTA-flashed, clean boot (proj 5.28 vs plaf 5.90 kW). **Visual verification pending user.** See "Power value colour".
+
+- ✅ Main page restyle (2026-12-01): dark cards, ring meters for AI usage, projection bar under the power value, icon tiles, page dots. Compiled (Flash 70.3 %), OTA-flashed, clean boot. **Visual/tap verification pending user.** Rollback tag `pre-restyle-2026-12-01`. See "Main page restyle".
 
 - ✅ Stille Uren (2026-11-15): CYD silent (alarm, doorbell, tap ticks) while HA's `input_boolean.text_to_speech_volume_muted` is on. Compiled, OTA-flashed, doorbell press during quiet hours verified suppressed. See "Stille Uren / quiet hours".
 
