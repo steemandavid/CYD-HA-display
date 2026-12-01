@@ -16,45 +16,27 @@ substitutions:
   #     (`color_order:` has no effect on the LVGL path; swap the 1st/3rd byte to
   #     read the true intended colour.)
   col_bg: "0x181410"        # -> true 0x101418  dark screen background
-  col_card: "0x28201A"      # -> true 0x1A2028  neutral card panel
+  col_card: "0x28201A"      # -> true 0x1A2028  neutral card panel (all cards)
+  col_tile: "0x352B23"      # -> true 0x232B35  neutral button tile (all buttons)
+  col_track: "0x40352C"     # -> true 0x2C3540  empty ring / bar track
   col_label: "0xC5BEB0"     # -> true 0xB0BEC5  captions (blue-grey)
-  # --- Accent / text colours (restyle 2026-12-01, round 3: saturated) ---
-  col_ok: "0x76E600"        # -> true 0x00E676  green  (NET export, temp band)
-  col_info: "0xFFB000"      # -> true 0x00B0FF  blue   (airco icon)
-  col_alert: "0x4417FF"     # -> true 0xFF1744  red    (temp band)
-  col_heat: "0x406EFF"      # -> true 0xFF6E40  orange-red (inside temp icon)
-  col_warm: "0x00C4FF"      # -> true 0xFFC400  amber  (temp band, flash/outside icon)
+  col_dot_off: "0x50453A"   # -> true 0x3A4550  inactive page dot, minor ticks
+  col_muted: "0x1E1C3A"     # -> true 0x3A1C1E  power card while alarm is muted
+  # --- Foreground accents (restyle 2026-12-01, round 4: calm backgrounds,
+  #     vivid elements). Used for values, icons, rings, pill rings, needles.
+  col_ok: "0x76E600"        # -> true 0x00E676  green  (power low, export, battery charge)
+  col_info: "0xFFB000"      # -> true 0x00B0FF  blue   (power in bracket, cool, garage)
+  col_alert: "0x4417FF"     # -> true 0xFF1744  red    (over plafond, EV stop, mute)
+  col_warn: "0x0091FF"      # -> true 0xFF9100  orange (EMS data unavailable)
+  col_heat: "0x406EFF"      # -> true 0xFF6E40  orange-red (AC heat, inside icon)
+  col_warm: "0x00C4FF"      # -> true 0xFFC400  amber  (solar, temp band, outside icon)
+  col_yellow: "0x40D7FF"    # -> true 0xFFD740  yellow (grid flash, light bulb)
   col_cold: "0xFF7929"      # -> true 0x2979FF  blue   (temp band)
   col_ice: "0xFFD880"       # -> true 0x80D8FF  icy blue (temp band <= 0)
-  col_dark_text: "0x23273E" # -> true 0x3E2723  dark brown text on yellow/amber fills
-  # --- Gradient fills: _t = top (bg_color), _b = bottom (bg_grad_color) ---
-  g_green_t: "0x53C800"     # -> true 0x00C853  power < 2500 W, battery card
-  g_green_b: "0x3A8700"     # -> true 0x00873A
-  g_blue_t: "0xF6B629"      # -> true 0x29B6F6  power >= 2500 W, garage tiles
-  g_blue_b: "0xBD7702"      # -> true 0x0277BD
-  g_red_t: "0x5252FF"       # -> true 0xFF5252  projection >= plafond, EV stop
-  g_red_b: "0x2828C6"       # -> true 0xC62828
-  g_orange_t: "0x26A7FF"    # -> true 0xFFA726  EMS data unavailable
-  g_orange_b: "0x0051E6"    # -> true 0xE65100
-  g_claude_t: "0x356AF0"    # -> true 0xF06A35  Claude card
-  g_claude_b: "0x143EB8"    # -> true 0xB83E14
-  col_claude_track: "0x0E2E8A" # -> true 0x8A2E0E  Claude ring track
-  g_zai_t: "0xFF864A"       # -> true 0x4A86FF  z.ai card
-  g_zai_b: "0xD04F1E"       # -> true 0x1E4FD0
-  col_zai_track: "0x9A3A17" # -> true 0x173A9A  z.ai ring track
-  g_purple_t: "0xFF6B9C"    # -> true 0x9C6BFF  door-lock tile, dryer running
-  g_purple_b: "0xD83F6A"    # -> true 0x6A3FD8
-  g_yellow_t: "0x4FD5FF"    # -> true 0xFFD54F  light tile
-  g_yellow_b: "0x00A0FF"    # -> true 0xFFA000
-  g_solar_t: "0x07C1FF"     # -> true 0xFFC107  solar card
-  g_solar_b: "0x008FFF"     # -> true 0xFF8F00
-  g_cyan_t: "0xD4BC00"      # -> true 0x00BCD4  washing machine running
-  g_cyan_b: "0x8F8300"      # -> true 0x00838F
-  col_ac_cool: "0xEA9100"   # -> true 0x0091EA  AC pill, cool
-  col_ac_heat: "0x1E51F4"   # -> true 0xF4511E  AC pill, heat
-  col_tile: "0x352B23"      # -> true 0x232B35  default button tile / AC off
-  col_dot_off: "0x50453A"   # -> true 0x3A4550  inactive page dot
-  col_muted: "0x1E1C3A"     # -> true 0x3A1C1E  power card while alarm is muted
+  col_cyan: "0xFFE500"      # -> true 0x00E5FF  cyan   (washing machine)
+  col_purple: "0xFF88B3"    # -> true 0xB388FF  purple (door lock, dryer)
+  col_claude: "0x457AFF"    # -> true 0xFF7A45  Claude coral
+  col_zai: "0xFF8A44"       # -> true 0x448AFF  z.ai blue
 
 esphome:
   name: ${name}
@@ -117,16 +99,12 @@ globals:
     type: bool
     restore_value: false
     initial_value: "false"
-  # Current power-status gradient (top / bottom, BGR hex) for the power card,
-  # set by update_power_color.
+  # Current power-status colour (BGR hex), set by update_power_color and shared
+  # by the power value label and the projection bar.
   - id: power_color
     type: uint32_t
     restore_value: false
-    initial_value: "${g_orange_t}"
-  - id: power_color_b
-    type: uint32_t
-    restore_value: false
-    initial_value: "${g_orange_b}"
+    initial_value: "${col_warn}"
 
 # ---- MDI icons (tiles + card headers on all pages) ------------------------------
 # LVGL's built-in symbols have no padlock, so the 3 tile icons come from the
@@ -528,13 +506,8 @@ sensor:
             char buf[16];
             snprintf(buf, sizeof(buf), "%.0f W", x);
             return std::string(buf);
-          # White while running (> 5 W), grey when idle.
-          text_color: !lambda "return lv_color_hex(x > 5 ? 0xFFFFFF : ${col_label});"
-      # Card fills with colour while running.
-      - lvgl.widget.update:
-          id: washer_card
-          bg_color: !lambda "return lv_color_hex(x > 5 ? ${g_cyan_t} : ${col_card});"
-          bg_grad_color: !lambda "return lv_color_hex(x > 5 ? ${g_cyan_b} : ${col_card});"
+          # Coloured while running (> 5 W), grey when idle.
+          text_color: !lambda "return lv_color_hex(x > 5 ? ${col_cyan} : ${col_label});"
 
   - platform: homeassistant
     id: shelly1_power
@@ -547,13 +520,8 @@ sensor:
             char buf[16];
             snprintf(buf, sizeof(buf), "%.0f W", x);
             return std::string(buf);
-          # White while running (> 5 W), grey when idle.
-          text_color: !lambda "return lv_color_hex(x > 5 ? 0xFFFFFF : ${col_label});"
-      # Card fills with colour while running.
-      - lvgl.widget.update:
-          id: dryer_card
-          bg_color: !lambda "return lv_color_hex(x > 5 ? ${g_purple_t} : ${col_card});"
-          bg_grad_color: !lambda "return lv_color_hex(x > 5 ? ${g_purple_b} : ${col_card});"
+          # Coloured while running (> 5 W), grey when idle.
+          text_color: !lambda "return lv_color_hex(x > 5 ? ${col_purple} : ${col_label});"
 
 # ---- Airco modes (page 4 / devices_page) — climate HVAC mode as text -------
 # A climate entity's state is a mode STRING ("cool"/"off"/...), which a numeric
@@ -577,17 +545,14 @@ text_sensor:
       - lvgl.label.update:
           id: ac_woonkamer_label
           text_color: !lambda |-
-            if (x == "cool" || x == "heat") return lv_color_hex(0xFFFFFF);
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_label});
       - lvgl.widget.update:
           id: ac_woonkamer_btn
-          bg_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_ac_cool});
-            if (x == "heat") return lv_color_hex(${col_ac_heat});
-            return lv_color_hex(${col_tile});
-          bg_grad_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_ac_cool});
-            if (x == "heat") return lv_color_hex(${col_ac_heat});
+          border_color: !lambda |-
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_tile});
 
   - platform: homeassistant
@@ -607,17 +572,14 @@ text_sensor:
       - lvgl.label.update:
           id: ac_overloop_label
           text_color: !lambda |-
-            if (x == "cool" || x == "heat") return lv_color_hex(0xFFFFFF);
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_label});
       - lvgl.widget.update:
           id: ac_overloop_btn
-          bg_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_ac_cool});
-            if (x == "heat") return lv_color_hex(${col_ac_heat});
-            return lv_color_hex(${col_tile});
-          bg_grad_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_ac_cool});
-            if (x == "heat") return lv_color_hex(${col_ac_heat});
+          border_color: !lambda |-
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_tile});
 
   - platform: homeassistant
@@ -637,17 +599,14 @@ text_sensor:
       - lvgl.label.update:
           id: ac_slaapkamer_label
           text_color: !lambda |-
-            if (x == "cool" || x == "heat") return lv_color_hex(0xFFFFFF);
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_label});
       - lvgl.widget.update:
           id: ac_slaapkamer_btn
-          bg_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_ac_cool});
-            if (x == "heat") return lv_color_hex(${col_ac_heat});
-            return lv_color_hex(${col_tile});
-          bg_grad_color: !lambda |-
-            if (x == "cool") return lv_color_hex(${col_ac_cool});
-            if (x == "heat") return lv_color_hex(${col_ac_heat});
+          border_color: !lambda |-
+            if (x == "cool") return lv_color_hex(${col_info});
+            if (x == "heat") return lv_color_hex(${col_heat});
             return lv_color_hex(${col_tile});
 
 # ---- Over-ceiling detection (5 s debounce) ---------------------------------
@@ -696,29 +655,21 @@ script:
     then:
       - lambda: |-
           float proj = id(ems_projection).state, plaf = id(ems_ceiling).state;
-          uint32_t t, b;
+          uint32_t c;
           if (!id(ems_projection).has_state() || !id(ems_ceiling).has_state()
-              || isnan(proj) || isnan(plaf)) {
-            t = ${g_orange_t}; b = ${g_orange_b};   // orange - EMS unavailable
-          } else if (proj >= plaf) {
-            t = ${g_red_t}; b = ${g_red_b};         // red - over bracket
-          } else if (id(power_combined).state * 1000.0f < ${color_threshold}) {
-            t = ${g_green_t}; b = ${g_green_b};     // green - low
-          } else {
-            t = ${g_blue_t}; b = ${g_blue_b};       // blue - within bracket
-          }
-          id(power_color) = t;
-          id(power_color_b) = b;
-      # Card fill follows the status, except while muted (dark red card).
-      - if:
-          condition:
-            lambda: return !id(alarm_muted);
-          then:
-            - lvgl.widget.update:
-                id: power_card
-                bg_color: !lambda return lv_color_hex(id(power_color));
-                bg_grad_color: !lambda return lv_color_hex(id(power_color_b));
-      # White bar under the value: EMS projection as % of plafond.
+              || isnan(proj) || isnan(plaf))
+            c = ${col_warn};                      // orange - EMS unavailable
+          else if (proj >= plaf)
+            c = ${col_alert};                     // red - over bracket
+          else if (id(power_combined).state * 1000.0f < ${color_threshold})
+            c = ${col_ok};                        // green - low
+          else
+            c = ${col_info};                      // blue - within bracket
+          id(power_color) = c;
+      - lvgl.label.update:
+          id: power_label
+          text_color: !lambda return lv_color_hex(id(power_color));
+      # Bar under the value: EMS projection as % of plafond, same colour.
       - lvgl.bar.update:
           id: power_bar
           value: !lambda |-
@@ -726,6 +677,8 @@ script:
             if (isnan(proj) || isnan(plaf) || plaf <= 0.0f) return 0;
             float pct = proj / plaf * 100.0f;
             return (int) (pct < 0.0f ? 0.0f : (pct > 100.0f ? 100.0f : pct));
+          indicator:
+            bg_color: !lambda return lv_color_hex(id(power_color));
 
   # Page dots on the top_layer Page button: called from each page's on_load
   # with that page's index (0 = main, 1 = Energie, 2 = Apparaten, 3 = temp).
@@ -786,8 +739,10 @@ script:
           id: alarm_muted
           value: "false"
       - logger.log: "Alarm unmuted"
-      # Restore the status gradient.
-      - script.execute: update_power_color
+      - lvgl.widget.update:
+          id: power_card
+          bg_color: ${col_card}
+          bg_grad_color: ${col_card}
       - lvgl.widget.hide: mute_icon
 
   # Short, high, soft UI-feedback tick — deliberately distinct from the over-ceiling alarm
@@ -937,8 +892,8 @@ lvgl:
             y: 4
             width: 230
             height: 64
-            bg_color: ${g_orange_t}
-            bg_grad_color: ${g_orange_b}
+            bg_color: ${col_card}
+            bg_grad_color: ${col_card}
             bg_grad_dir: VER
             bg_opa: COVER
             radius: 10
@@ -953,7 +908,7 @@ lvgl:
                   align: TOP_LEFT
                   x: 12
                   y: 2
-                  text_color: 0xFFFFFF
+                  text_color: ${col_warn}
                   text_font: montserrat_40
               - bar:
                   id: power_bar
@@ -966,11 +921,11 @@ lvgl:
                   max_value: 100
                   value: 0
                   clickable: false
-                  bg_color: 0x000000
-                  bg_opa: 30%
+                  bg_color: ${col_track}
+                  bg_opa: COVER
                   radius: 3
                   indicator:
-                    bg_color: 0xFFFFFF
+                    bg_color: ${col_warn}
                     radius: 3
               # Mute indicator (LV_SYMBOL_MUTE, built into the Montserrat fonts).
               - label:
@@ -979,7 +934,7 @@ lvgl:
                   align: TOP_RIGHT
                   x: -9
                   y: 7
-                  text_color: 0xFFFFFF
+                  text_color: ${col_alert}
                   text_font: montserrat_16
                   hidden: true
             on_short_click:
@@ -1006,8 +961,8 @@ lvgl:
             y: 72
             width: 152
             height: 118
-            bg_color: ${g_claude_t}
-            bg_grad_color: ${g_claude_b}
+            bg_color: ${col_card}
+            bg_grad_color: ${col_card}
             bg_grad_dir: VER
             bg_opa: COVER
             radius: 10
@@ -1020,7 +975,7 @@ lvgl:
                   align: TOP_LEFT
                   x: 10
                   y: 4
-                  text_color: 0xFFFFFF
+                  text_color: ${col_claude}
                   text_font: montserrat_14
               # Ring: 5u
               - arc:
@@ -1034,11 +989,11 @@ lvgl:
                   adjustable: false
                   clickable: false
                   pad_all: 0
-                  arc_color: ${col_claude_track}
+                  arc_color: ${col_track}
                   arc_width: 8
                   arc_rounded: true
                   indicator:
-                    arc_color: 0xFFFFFF
+                    arc_color: ${col_claude}
                     arc_width: 8
                     arc_rounded: true
                   knob:
@@ -1052,7 +1007,7 @@ lvgl:
                   y: 45
                   width: 68
                   text_align: CENTER
-                  text_color: 0xFFFFFF
+                  text_color: ${col_claude}
                   text_font: montserrat_20
               - label:
                   text: "5u"
@@ -1061,8 +1016,7 @@ lvgl:
                   y: 79
                   width: 68
                   text_align: CENTER
-                  text_color: 0xFFFFFF
-                  text_opa: 80%
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: claude_reset_label
@@ -1086,11 +1040,11 @@ lvgl:
                   adjustable: false
                   clickable: false
                   pad_all: 0
-                  arc_color: ${col_claude_track}
+                  arc_color: ${col_track}
                   arc_width: 8
                   arc_rounded: true
                   indicator:
-                    arc_color: 0xFFFFFF
+                    arc_color: ${col_claude}
                     arc_width: 8
                     arc_rounded: true
                   knob:
@@ -1104,7 +1058,7 @@ lvgl:
                   y: 45
                   width: 68
                   text_align: CENTER
-                  text_color: 0xFFFFFF
+                  text_color: ${col_claude}
                   text_font: montserrat_20
               - label:
                   text: "week"
@@ -1113,8 +1067,7 @@ lvgl:
                   y: 79
                   width: 68
                   text_align: CENTER
-                  text_color: 0xFFFFFF
-                  text_opa: 80%
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: claude_week_reset_label
@@ -1134,8 +1087,8 @@ lvgl:
             y: 72
             width: 152
             height: 118
-            bg_color: ${g_zai_t}
-            bg_grad_color: ${g_zai_b}
+            bg_color: ${col_card}
+            bg_grad_color: ${col_card}
             bg_grad_dir: VER
             bg_opa: COVER
             radius: 10
@@ -1148,7 +1101,7 @@ lvgl:
                   align: TOP_LEFT
                   x: 10
                   y: 4
-                  text_color: 0xFFFFFF
+                  text_color: ${col_zai}
                   text_font: montserrat_14
               # Ring: 5u
               - arc:
@@ -1162,11 +1115,11 @@ lvgl:
                   adjustable: false
                   clickable: false
                   pad_all: 0
-                  arc_color: ${col_zai_track}
+                  arc_color: ${col_track}
                   arc_width: 8
                   arc_rounded: true
                   indicator:
-                    arc_color: 0xFFFFFF
+                    arc_color: ${col_zai}
                     arc_width: 8
                     arc_rounded: true
                   knob:
@@ -1180,7 +1133,7 @@ lvgl:
                   y: 45
                   width: 68
                   text_align: CENTER
-                  text_color: 0xFFFFFF
+                  text_color: ${col_zai}
                   text_font: montserrat_20
               - label:
                   text: "5u"
@@ -1189,8 +1142,7 @@ lvgl:
                   y: 79
                   width: 68
                   text_align: CENTER
-                  text_color: 0xFFFFFF
-                  text_opa: 80%
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: zai_reset_label
@@ -1214,11 +1166,11 @@ lvgl:
                   adjustable: false
                   clickable: false
                   pad_all: 0
-                  arc_color: ${col_zai_track}
+                  arc_color: ${col_track}
                   arc_width: 8
                   arc_rounded: true
                   indicator:
-                    arc_color: 0xFFFFFF
+                    arc_color: ${col_zai}
                     arc_width: 8
                     arc_rounded: true
                   knob:
@@ -1232,7 +1184,7 @@ lvgl:
                   y: 45
                   width: 68
                   text_align: CENTER
-                  text_color: 0xFFFFFF
+                  text_color: ${col_zai}
                   text_font: montserrat_20
               - label:
                   text: "week"
@@ -1241,8 +1193,7 @@ lvgl:
                   y: 79
                   width: 68
                   text_align: CENTER
-                  text_color: 0xFFFFFF
-                  text_opa: 80%
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: zai_week_reset_label
@@ -1263,15 +1214,15 @@ lvgl:
             y: 194
             width: 100
             height: 42
-            bg_color: ${g_blue_t}
-            bg_grad_color: ${g_blue_b}
+            bg_color: ${col_tile}
+            bg_grad_color: ${col_tile}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F005D"     # mdi:arrow-up
                   align: TOP_MID
                   y: 3
-                  text_color: 0xFFFFFF
+                  text_color: ${col_info}
                   text_font: mdi_20
               - label:
                   text: "Garage"
@@ -1293,15 +1244,15 @@ lvgl:
             y: 194
             width: 100
             height: 42
-            bg_color: ${g_blue_t}
-            bg_grad_color: ${g_blue_b}
+            bg_color: ${col_tile}
+            bg_grad_color: ${col_tile}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F0045"     # mdi:arrow-down
                   align: TOP_MID
                   y: 3
-                  text_color: 0xFFFFFF
+                  text_color: ${col_info}
                   text_font: mdi_20
               - label:
                   text: "Garage"
@@ -1323,15 +1274,15 @@ lvgl:
             y: 194
             width: 100
             height: 42
-            bg_color: ${g_purple_t}
-            bg_grad_color: ${g_purple_b}
+            bg_color: ${col_tile}
+            bg_grad_color: ${col_tile}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F0341"     # mdi:lock-outline
                   align: TOP_MID
                   y: 3
-                  text_color: 0xFFFFFF
+                  text_color: ${col_purple}
                   text_font: mdi_20
               - label:
                   text: "Wachtkamer"
@@ -1378,7 +1329,7 @@ lvgl:
                   align: TOP_LEFT
                   x: 8
                   y: 5
-                  text_color: ${col_warm}
+                  text_color: ${col_yellow}
                   text_font: mdi_20
               - label:
                   text: "Net"
@@ -1418,8 +1369,8 @@ lvgl:
             y: 72
             width: 230
             height: 62
-            bg_color: ${g_solar_t}
-            bg_grad_color: ${g_solar_b}
+            bg_color: ${col_card}
+            bg_grad_color: ${col_card}
             bg_grad_dir: VER
             bg_opa: COVER
             radius: 10
@@ -1432,14 +1383,14 @@ lvgl:
                   align: TOP_LEFT
                   x: 8
                   y: 4
-                  text_color: ${col_dark_text}
+                  text_color: ${col_warm}
                   text_font: mdi_20
               - label:
                   text: "SolarLog"
                   align: TOP_LEFT
                   x: 32
                   y: 7
-                  text_color: ${col_dark_text}
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: solar_power_label
@@ -1447,14 +1398,14 @@ lvgl:
                   align: TOP_LEFT
                   x: 10
                   y: 29
-                  text_color: ${col_dark_text}
+                  text_color: ${col_warm}
                   text_font: montserrat_24
               - label:
                   text: "Solarman"
                   align: TOP_LEFT
                   x: 124
                   y: 7
-                  text_color: ${col_dark_text}
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: solar_solarman_label
@@ -1462,7 +1413,7 @@ lvgl:
                   align: TOP_LEFT
                   x: 124
                   y: 29
-                  text_color: ${col_dark_text}
+                  text_color: ${col_warm}
                   text_font: montserrat_24
 
         # --- BATT card: green gradient, white text ---------------------------
@@ -1472,8 +1423,8 @@ lvgl:
             y: 138
             width: 230
             height: 40
-            bg_color: ${g_green_t}
-            bg_grad_color: ${g_green_b}
+            bg_color: ${col_card}
+            bg_grad_color: ${col_card}
             bg_grad_dir: VER
             bg_opa: COVER
             radius: 10
@@ -1485,28 +1436,27 @@ lvgl:
                   text: "\U000F1901"     # mdi:home-battery
                   align: LEFT_MID
                   x: 8
-                  text_color: 0xFFFFFF
+                  text_color: ${col_ok}
                   text_font: mdi_20
               - label:
                   id: batt_charge_label
                   text: "+-- W"
                   align: LEFT_MID
                   x: 36
-                  text_color: 0xFFFFFF
+                  text_color: ${col_ok}
                   text_font: montserrat_16
               - label:
                   text: "/"
                   align: LEFT_MID
                   x: 116
-                  text_color: 0xFFFFFF
-                  text_opa: 70%
+                  text_color: ${col_label}
                   text_font: montserrat_16
               - label:
                   id: batt_discharge_label
                   text: "-- W"
                   align: LEFT_MID
                   x: 128
-                  text_color: 0xFFFFFF
+                  text_color: ${col_info}
                   text_font: montserrat_16
 
         # --- VS4-V1 light tile (under the Page button): yellow gradient -------
@@ -1516,21 +1466,21 @@ lvgl:
             y: 72
             width: 74
             height: 106
-            bg_color: ${g_yellow_t}
-            bg_grad_color: ${g_yellow_b}
+            bg_color: ${col_tile}
+            bg_grad_color: ${col_tile}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F0335"     # mdi:lightbulb
                   align: TOP_MID
                   y: 24
-                  text_color: ${col_dark_text}
+                  text_color: ${col_yellow}
                   text_font: mdi_32
               - label:
                   text: "VS4-V1"
                   align: TOP_MID
                   y: 66
-                  text_color: ${col_dark_text}
+                  text_color: 0xFFFFFF
                   text_font: montserrat_12
             on_short_click:
               - logger.log: "Button: VS4-V1 -> toggle verlichting_vs4_switch"
@@ -1547,22 +1497,22 @@ lvgl:
             y: 182
             width: 152
             height: 54
-            bg_color: ${g_red_t}
-            bg_grad_color: ${g_red_b}
+            bg_color: ${col_tile}
+            bg_grad_color: ${col_tile}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F0B6C"     # mdi:car-electric
                   align: LEFT_MID
                   x: 8
-                  text_color: 0xFFFFFF
+                  text_color: ${col_alert}
                   text_font: mdi_20
               - label:
                   text: "Enyaq"
                   align: TOP_LEFT
                   x: 36
                   y: 6
-                  text_color: 0xFFFFFF
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: enyaq_power_label
@@ -1576,7 +1526,7 @@ lvgl:
                   text: "STOP"
                   align: RIGHT_MID
                   x: -8
-                  text_color: 0xFFFFFF
+                  text_color: ${col_alert}
                   text_font: montserrat_14
             on_short_click:
               - logger.log: "EV stop: Enyaq -> switch.turn_off enyaq_charge_switch"
@@ -1592,22 +1542,22 @@ lvgl:
             y: 182
             width: 152
             height: 54
-            bg_color: ${g_red_t}
-            bg_grad_color: ${g_red_b}
+            bg_color: ${col_tile}
+            bg_grad_color: ${col_tile}
             pad_all: 0
             widgets:
               - label:
                   text: "\U000F0B6C"     # mdi:car-electric
                   align: LEFT_MID
                   x: 8
-                  text_color: 0xFFFFFF
+                  text_color: ${col_alert}
                   text_font: mdi_20
               - label:
                   text: "ID.4"
                   align: TOP_LEFT
                   x: 36
                   y: 6
-                  text_color: 0xFFFFFF
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: vin_power_label
@@ -1621,7 +1571,7 @@ lvgl:
                   text: "STOP"
                   align: RIGHT_MID
                   x: -8
-                  text_color: 0xFFFFFF
+                  text_color: ${col_alert}
                   text_font: montserrat_14
             on_short_click:
               - logger.log: "EV stop: Vin -> switch.turn_off vin_charge_switch"
@@ -1666,15 +1616,14 @@ lvgl:
                   align: TOP_LEFT
                   x: 7
                   y: 5
-                  text_color: 0xFFFFFF
+                  text_color: ${col_cyan}
                   text_font: mdi_20
               - label:
                   text: "Was"
                   align: TOP_LEFT
                   x: 31
                   y: 8
-                  text_color: 0xFFFFFF
-                  text_opa: 80%
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: washer_label
@@ -1707,15 +1656,14 @@ lvgl:
                   align: TOP_LEFT
                   x: 7
                   y: 5
-                  text_color: 0xFFFFFF
+                  text_color: ${col_purple}
                   text_font: mdi_20
               - label:
                   text: "Droog"
                   align: TOP_LEFT
                   x: 31
                   y: 8
-                  text_color: 0xFFFFFF
-                  text_opa: 80%
+                  text_color: ${col_label}
                   text_font: montserrat_12
               - label:
                   id: dryer_label
@@ -1784,6 +1732,8 @@ lvgl:
                   height: 34
                   radius: 17
                   pad_all: 0
+                  border_width: 2
+                  border_color: ${col_tile}
                   widgets:
                     - label:
                         id: ac_woonkamer_label
@@ -1828,6 +1778,8 @@ lvgl:
                   height: 34
                   radius: 17
                   pad_all: 0
+                  border_width: 2
+                  border_color: ${col_tile}
                   widgets:
                     - label:
                         id: ac_overloop_label
@@ -1872,6 +1824,8 @@ lvgl:
                   height: 34
                   radius: 17
                   pad_all: 0
+                  border_width: 2
+                  border_color: ${col_tile}
                   widgets:
                     - label:
                         id: ac_slaapkamer_label
@@ -1962,8 +1916,8 @@ lvgl:
                   text_font: montserrat_12
                   pivot:
                     bg_color: 0xFFFFFF
-                    width: 12
-                    height: 12
+                    width: 14
+                    height: 14
                   scales:
                     - range_from: -10
                       range_to: 40
@@ -1973,7 +1927,7 @@ lvgl:
                         count: 26
                         width: 1
                         length: 5
-                        color: ${col_label}
+                        color: ${col_dot_off}
                         major:
                           stride: 5
                           width: 2
@@ -1983,34 +1937,34 @@ lvgl:
                       indicators:
                         - arc:
                             color: ${col_ice}
-                            width: 7
+                            width: 9
                             start_value: -10
                             end_value: 0
                         - arc:
                             color: ${col_cold}
-                            width: 7
+                            width: 9
                             start_value: 0
                             end_value: 12
                         - arc:
                             color: ${col_ok}
-                            width: 7
+                            width: 9
                             start_value: 12
                             end_value: 20
                         - arc:
                             color: ${col_warm}
-                            width: 7
+                            width: 9
                             start_value: 20
                             end_value: 26
                         - arc:
                             color: ${col_alert}
-                            width: 7
+                            width: 9
                             start_value: 26
                             end_value: 40
                         - line:
                             id: temp_outside_needle
-                            width: 3
+                            width: 5
                             color: 0xFFFFFF
-                            r_mod: -14
+                            r_mod: -10
                             value: -10
               - label:
                   id: temp_outside_label
@@ -2059,8 +2013,8 @@ lvgl:
                   text_font: montserrat_12
                   pivot:
                     bg_color: 0xFFFFFF
-                    width: 12
-                    height: 12
+                    width: 14
+                    height: 14
                   scales:
                     - range_from: 10
                       range_to: 30
@@ -2070,7 +2024,7 @@ lvgl:
                         count: 21
                         width: 1
                         length: 5
-                        color: ${col_label}
+                        color: ${col_dot_off}
                         major:
                           stride: 5
                           width: 2
@@ -2080,29 +2034,29 @@ lvgl:
                       indicators:
                         - arc:
                             color: ${col_cold}
-                            width: 7
+                            width: 9
                             start_value: 10
                             end_value: 18
                         - arc:
                             color: ${col_ok}
-                            width: 7
+                            width: 9
                             start_value: 18
                             end_value: 23
                         - arc:
                             color: ${col_warm}
-                            width: 7
+                            width: 9
                             start_value: 23
                             end_value: 26
                         - arc:
                             color: ${col_alert}
-                            width: 7
+                            width: 9
                             start_value: 26
                             end_value: 30
                         - line:
                             id: temp_inside_needle
-                            width: 3
+                            width: 5
                             color: 0xFFFFFF
-                            r_mod: -14
+                            r_mod: -10
                             value: 10
               - label:
                   id: temp_inside_label
